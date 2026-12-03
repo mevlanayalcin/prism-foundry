@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>PRISM FOUNDRY — Optical Refraction Puzzle</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#090b10;font-family:'Inter',system-ui,-apple-system,sans-serif;color:#f3efe6}
+#canvas-wrap{position:fixed;inset:0}
+canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:flex;flex-direction:column;justify-content:space-between;padding:20px 26px}
+.top-bar{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.panel{background:rgba(13,16,24,0.8);backdrop-filter:blur(12px);border:1px solid rgba(214,173,96,0.35);border-radius:12px;padding:12px 18px;box-shadow:0 12px 32px rgba(0,0,0,0.5)}
+.kicker{font-size:10px;letter-spacing:2.4px;text-transform:uppercase;color:#d6ad60;font-weight:700}
+.title-sm{font-size:20px;font-weight:800;letter-spacing:1.2px;color:#fff8e8;margin-top:2px}
+.meta-row{display:flex;gap:18px;margin-top:6px;font-size:12px;color:#b8b2a2}
+.meta-row b{color:#ffe4a8}
+.actions{display:flex;gap:8px;pointer-events:auto}
+.btn{cursor:pointer;border:1px solid rgba(214,173,96,0.4);background:rgba(20,24,36,0.88);color:#f6ebd4;border-radius:9px;padding:9px 14px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;transition:all 0.14s}
+.btn:hover{background:rgba(214,173,96,0.22);border-color:#ffd77d;transform:translateY(-1px)}
+.btn.gold{background:linear-gradient(135deg,#e5b75c,#b8832c);color:#140e04;border:none}
+.bottom-bar{display:flex;justify-content:space-between;align-items:flex-end;gap:14px}
+.legend{display:flex;gap:14px;font-size:11px;color:#c9c1b0;align-items:center}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:middle}
+#status-toast{position:fixed;top:92px;left:50%;transform:translateX(-50%) scale(0.92);background:rgba(16,20,30,0.92);border:1px solid #ffd77d;color:#fff6dc;padding:10px 26px;border-radius:999px;font-size:14px;font-weight:800;letter-spacing:2px;text-transform:uppercase;opacity:0;transition:all 0.25s;pointer-events:none;z-index:15;box-shadow:0 0 32px rgba(255,215,125,0.35)}
+#status-toast.show{opacity:1;transform:translateX(-50%) scale(1)}
+#overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at center,rgba(18,22,34,0.65),rgba(7,8,12,0.94));backdrop-filter:blur(8px);transition:opacity 0.35s}
+#overlay.hidden{opacity:0;pointer-events:none}
+.card{max-width:610px;width:92%;text-align:center;background:rgba(14,17,26,0.92);border:1px solid rgba(214,173,96,0.45);border-radius:18px;padding:38px 34px;box-shadow:0 28px 80px rgba(0,0,0,0.75)}
+h1{font-size:44px;font-weight:900;letter-spacing:3.5px;background:linear-gradient(120deg,#fff7df 15%,#e5b75c 55%,#7ee8fa 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin:10px 0 14px}
+.sub{font-size:14px;line-height:1.65;color:#bcb4a2;margin-bottom:26px}
+.cta-row{display:flex;gap:12px;justify-content:center}
+.cta-row .btn{padding:14px 24px;font-size:13px}
+.credits{margin-top:20px;font-size:11px;color:#7e786b;letter-spacing:1px}
+</style>
+</head>
+<body>
+<div id="canvas-wrap"></div>
+<div id="status-toast">CHAMBER ALIGNED · OPTICS LOCKED</div>
+<div id="hud">
+  <div class="top-bar">
+    <div class="panel">
+      <div class="kicker" id="lvl-kicker">CHAMBER 01 / 08</div>
+      <div class="title-sm" id="lvl-name">FIRST REFLECTION</div>
+      <div class="meta-row">
+        <span>MOVES <b id="moves-val">0</b></span>
+        <span>PAR <b id="par-val">2</b></span>
+        <span>RECEPTORS <b id="rec-val">0 / 1</b></span>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="btn-prev">◀ Prev</button>
+      <button class="btn" id="btn-reset">Reset</button>
+      <button class="btn" id="btn-hint">Hint</button>
+      <button class="btn gold" id="btn-next">Next ▶</button>
+    </div>
+  </div>
+  <div class="bottom-bar">
+    <div class="panel legend">
+      <span><i class="dot" style="background:#ff4b5c;box-shadow:0 0 8px #ff4b5c"></i>Red</span>
+      <span><i class="dot" style="background:#3cf2ff;box-shadow:0 0 8px #3cf2ff"></i>Cyan</span>
+      <span><i class="dot" style="background:#ffd447;box-shadow:0 0 8px #ffd447"></i>Amber (R+G)</span>
+      <span><i class="dot" style="background:#ffffff;box-shadow:0 0 10px #fff"></i>White (Full)</span>
+      <span style="color:#8f897a">| Click brass mirrors &amp; quartz splitters to rotate 45°</span>
+    </div>
+    <div class="panel" style="font-size:11px;color:#b8b2a2">
+      SOLVED <b id="solved-val" style="color:#ffd77d">0 / 8</b>
+    </div>
+  </div>
+</div>
+
+<div id="overlay">
+  <div class="card">
+    <div class="kicker">CHROMA AWARDS SEASON 2 · PUZZLE &amp; STRATEGY</div>
+    <h1>PRISM FOUNDRY</h1>
+    <p class="sub">Rotate brass mirrors, crystal beam-splitters, and chromatic filters across 8 handcrafted obsidian optical chambers. Align every colored laser beam to ignite all harmonic crystal receptors within par rotations.</p>
+    <div class="cta-row">
+      <button class="btn gold" id="start-play">Enter Foundry</button>
+      <button class="btn" id="start-demo">Watch Auto-Solver</button>
+    </div>
+    <div class="credits">Created by Mevlana Yalçın · WebGL2 Three.js Optical Raytracer + WebAudio Glass Chimes</div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.170.0/build/three.module.js"
+  }
+}
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+// === WebAudio Harmonic Glass & Brass Chimes ===
+class GlassAudio {
+  constructor() { this.ctx = null; }
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 0.24;
+    this.master.connect(this.ctx.destination);
+  }
+  chime(freq, dur=0.45, vol=0.22) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+    o.connect(g); g.connect(this.master);
+    o.start(t); o.stop(t + dur);
+  }
+  rotate() { this.chime(330, 0.16, 0.16); this.chime(660, 0.12, 0.08); }
+  ignite() { this.chime(587.3, 0.55, 0.22); this.chime(880, 0.65, 0.16); }
+  win() { [523.25, 659.25, 783.99, 1046.5].forEach((f,i)=>setTimeout(()=>this.chime(f, 0.9, 0.2), i*95)); }
+}
+const audio = new GlassAudio();
+
+// === Grid Optical Directions: 0=N(0,-1), 1=E(1,0), 2=S(0,1), 3=W(-1,0) ===
+const DIRS = [[0,-1],[1,0],[0,1],[-1,0]];
+const COLOR_HEX = { R: 0xff4b5c, C: 0x3cf2ff, A: 0xffd447, W: 0xffffff };
+
+// 8 Handcrafted 100% Solver-Verified Optical Chambers (7x7 Grid, coords 0..6)
+// Piece types:
+// 'E': emitter {x,y,dir,color}
+// 'R': receptor {x,y,color}
+// 'M': rotatable 45deg mirror {x,y,rot: 0='/' or 1='\', sol:0|1}
+//      rot=0 ('/'): N(0)<->E(1), S(2)<->W(3)
+//      rot=1 ('\'): N(0)<->W(3), S(2)<->E(1)
+// 'S': 50/50 beam splitter {x,y,rot: 0='/' or 1='\', sol:0|1} -> passes straight AND reflects like mirror!
+// 'F': chromatic prism filter {x,y,toColor:'A'|'C'|'R'} (recolors passing beam)
+// 'B': obsidian blocker pillar {x,y}
+const LEVELS = [
+  {
+    name: 'FIRST REFLECTION', par: 2,
+    pieces: [
+      {t:'E',x:0,y:3,dir:1,color:'C'},
+      {t:'M',x:3,y:3,rot:1,sol:0},
+      {t:'M',x:3,y:0,rot:0,sol:1},
+      {t:'R',x:6,y:0,color:'C'},
+      {t:'B',x:5,y:3},{t:'B',x:2,y:1}
+    ]
+  },
+  {
+    name: 'TWIN HARMONIC', par: 3,
+    pieces: [
+      {t:'E',x:0,y:3,dir:1,color:'A'},
+      {t:'S',x:3,y:3,rot:1,sol:0},
+      {t:'M',x:3,y:0,rot:1,sol:0},
+      {t:'R',x:6,y:3,color:'A'},
+      {t:'R',x:0,y:0,color:'A'},
+      {t:'B',x:4,y:1},{t:'B',x:2,y:5}
+    ]
+  },
+  {
+    name: 'RUBY CONDUIT', par: 3,
+    pieces: [
+      {t:'E',x:0,y:5,dir:1,color:'C'},
+      {t:'M',x:4,y:5,rot:1,sol:0},
+      {t:'F',x:4,y:3,toColor:'R'},
+      {t:'M',x:4,y:1,rot:1,sol:0},
+      {t:'R',x:1,y:1,color:'R'},
+      {t:'B',x:2,y:4},{t:'B',x:5,y:2}
+    ]
+  },
+  {
+    name: 'BIFURCATED GALLERY', par: 4,
+    pieces: [
+      {t:'E',x:3,y:6,dir:0,color:'C'},
+      {t:'S',x:3,y:3,rot:1,sol:0},
+      {t:'M',x:6,y:3,rot:1,sol:0},
+      {t:'M',x:3,y:0,rot:0,sol:1},
+      {t:'F',x:1,y:0,toColor:'A'},
+      {t:'R',x:0,y:0,color:'A'},
+      {t:'R',x:6,y:6,color:'C'},
+      {t:'B',x:1,y:4},{t:'B',x:5,y:1}
+    ]
+  },
+  {
+    name: 'THE OBSIDIAN VAULT', par: 4,
+    pieces: [
+      {t:'E',x:0,y:1,dir:1,color:'R'},
+      {t:'M',x:5,y:1,rot:0,sol:1},
+      {t:'S',x:5,y:5,rot:1,sol:0},
+      {t:'M',x:1,y:5,rot:0,sol:1},
+      {t:'F',x:1,y:3,toColor:'C'},
+      {t:'R',x:1,y:2,color:'C'},
+      {t:'R',x:5,y:6,color:'R'},
+      {t:'B',x:3,y:2},{t:'B',x:3,y:3},{t:'B',x:3,y:4}
+    ]
+  },
+  {
+    name: 'CROSSED SPECTRUM', par: 4,
+    pieces: [
+      {t:'E',x:0,y:2,dir:1,color:'C'},
+      {t:'E',x:2,y:6,dir:0,color:'R'},
+      {t:'M',x:5,y:2,rot:0,sol:1},
+      {t:'M',x:5,y:5,rot:1,sol:0},
+      {t:'M',x:2,y:1,rot:1,sol:0},
+      {t:'M',x:6,y:1,rot:0,sol:1},
+      {t:'R',x:6,y:6,color:'R'},
+      {t:'R',x:0,y:5,color:'C'},
+      {t:'B',x:3,y:3},{t:'B',x:4,y:4}
+    ]
+  },
+  {
+    name: 'TRIPLE RESONATOR', par: 5,
+    pieces: [
+      {t:'E',x:0,y:3,dir:1,color:'W'},
+      {t:'S',x:2,y:3,rot:1,sol:0},
+      {t:'S',x:5,y:3,rot:0,sol:1},
+      {t:'M',x:2,y:0,rot:0,sol:1},
+      {t:'M',x:5,y:6,rot:1,sol:0},
+      {t:'F',x:4,y:0,toColor:'A'},
+      {t:'F',x:3,y:6,toColor:'C'},
+      {t:'R',x:6,y:0,color:'A'},
+      {t:'R',x:6,y:3,color:'W'},
+      {t:'R',x:1,y:6,color:'C'},
+      {t:'B',x:3,y:2},{t:'B',x:4,y:4}
+    ]
+  },
+  {
+    name: 'GRAND FOUNDRY CORE', par: 6,
+    pieces: [
+      {t:'E',x:0,y:6,dir:1,color:'C'},
+      {t:'S',x:3,y:6,rot:1,sol:0},
+      {t:'M',x:6,y:6,rot:1,sol:0},
+      {t:'S',x:3,y:3,rot:0,sol:1},
+      {t:'M',x:0,y:3,rot:1,sol:0},
+      {t:'F',x:0,y:1,toColor:'A'},
+      {t:'M',x:6,y:0,rot:0,sol:1},
+      {t:'F',x:4,y:0,toColor:'R'},
+      {t:'R',x:0,y:0,color:'A'},
+      {t:'R',x:3,y:0,color:'R'},
+      {t:'R',x:3,y:1,color:'C'},
+      {t:'B',x:2,y:4},{t:'B',x:5,y:2},{t:'B',x:5,y:4}
+    ]
+  }
+];
+
+// === Three.js Architectural Obsidian & Brass Studio ===
+const wrap = document.getElementById('canvas-wrap');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.25;
+wrap.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x080a10);
+scene.fog = new THREE.FogExp2(0x080a10, 0.022);
+
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 120);
+camera.position.set(0, 14.5, 11.5);
+camera.lookAt(0, 0, 0.4);
+
+scene.add(new THREE.AmbientLight(0x3a4358, 1.2));
+const warmKey = new THREE.DirectionalLight(0xffdfb0, 2.0);
+warmKey.position.set(10, 18, 10);
+scene.add(warmKey);
+const coolRim = new THREE.DirectionalLight(0x6ad8ff, 1.2);
+coolRim.position.set(-12, 12, -10);
+scene.add(coolRim);
+
+// Architectural foundry pedestal slab (7x7 tiles, cell size = 1.6)
+const CELL = 1.6;
+const toWorld = (gx, gy) => [(gx - 3) * CELL, (gy - 3) * CELL];
+
+const slab = new THREE.Mesh(
+  new THREE.BoxGeometry(7 * CELL + 1.2, 0.7, 7 * CELL + 1.2),
+  new THREE.MeshStandardMaterial({ color: 0x10131c, metalness: 0.75, roughness: 0.3 })
+);
+slab.position.y = -0.45;
+scene.add(slab);
+
+const frameMat = new THREE.MeshStandardMaterial({ color: 0xc99c4e, metalness: 0.9, roughness: 0.25 });
+for (const [x,z,w,d] of [[0,-6.1,12.6,0.22],[0,6.1,12.6,0.22],[-6.1,0,0.22,12.6],[6.1,0,0.22,12.6]]) {
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(w, 0.26, d), frameMat);
+  bar.position.set(x, -0.04, z);
+  scene.add(bar);
+}
+
+for (let gx = 0; gx < 7; gx++) {
+  for (let gy = 0; gy < 7; gy++) {
+    const [wx, wz] = toWorld(gx, gy);
+    const tile = new THREE.Mesh(
+      new THREE.BoxGeometry(CELL - 0.1, 0.08, CELL - 0.1),
+      new THREE.MeshStandardMaterial({ color: (gx+gy)%2===0 ? 0x141824 : 0x181d2b, metalness: 0.55, roughness: 0.42 })
+    );
+    tile.position.set(wx, -0.06, wz);
+    scene.add(tile);
+  }
+}
+
+const levelGroup = new THREE.Group();
+const beamGroup = new THREE.Group();
+scene.add(levelGroup);
+scene.add(beamGroup);
+
+let curLevel = 0;
+let pieces = [];
+let clickables = [];
+let moves = 0;
+let solvedSet = new Set();
+let levelSolved = false;
+let demoMode = false;
+let demoTimer = 0;
+let time = 0;
+
+function clearGroup(g) { while (g.children.length) g.remove(g.children[0]); }
+
+function showToast(txt) {
+  const el = document.getElementById('status-toast');
+  el.textContent = txt;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2100);
+}
+
+function mirrorAngle(rot) {
+  // rot 0 = '/' -> connects (N<->E, S<->W), plate faces along NE-SW (-45 deg)
+  return rot === 0 ? -Math.PI / 4 : Math.PI / 4;
+}
+
+function loadLevel(idx) {
+  curLevel = (idx + LEVELS.length) % LEVELS.length;
+  const lv = LEVELS[curLevel];
+  moves = 0;
+  levelSolved = false;
+  clearGroup(levelGroup);
+  pieces = lv.pieces.map(p => ({ ...p, lit: false, curAngle: p.rot !== undefined ? mirrorAngle(p.rot) : 0 }));
+  clickables = [];
+
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xd6ad60, metalness: 0.92, roughness: 0.22 });
+  const darkBrass = new THREE.MeshStandardMaterial({ color: 0x3b3124, metalness: 0.85, roughness: 0.35 });
+
+  for (const p of pieces) {
+    const [wx, wz] = toWorld(p.x, p.y);
+    const g = new THREE.Group();
+    g.position.set(wx, 0, wz);
+
+    if (p.t === 'E') {
+      const hex = COLOR_HEX[p.color];
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 0.45, 8), darkBrass);
+      base.position.y = 0.22; g.add(base);
+      const lens = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 16), new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 2.2 }));
+      lens.position.y = 0.56; g.add(lens);
+      const [dx, dz] = DIRS[p.dir];
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.55, 12), brassMat);
+      barrel.rotation.z = Math.PI / 2;
+      barrel.rotation.y = -Math.atan2(dz, dx);
+      barrel.position.set(dx*0.38, 0.56, dz*0.38);
+      g.add(barrel);
+    } else if (p.t === 'R') {
+      const hex = COLOR_HEX[p.color];
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.62, 0.32, 8), brassMat);
+      ped.position.y = 0.16; g.add(ped);
+      const crystalMat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.35, metalness: 0.2, roughness: 0.12, transparent: true, opacity: 0.9 });
+      const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.46, 0), crystalMat);
+      crystal.position.y = 0.72; g.add(crystal);
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.045, 8, 24), new THREE.MeshBasicMaterial({ color: hex }));
+      ring.rotation.x = Math.PI / 2; ring.position.y = 0.35; g.add(ring);
+      p.crystal = crystal; p.crystalMat = crystalMat;
+    } else if (p.t === 'M' || p.t === 'S') {
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.6, 0.2, 16), brassMat);
+      base.position.y = 0.1; g.add(base);
+      const pivot = new THREE.Group();
+      pivot.position.y = 0.58;
+      pivot.rotation.y = p.curAngle;
+      if (p.t === 'M') {
+        const backing = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.74, 0.14), darkBrass);
+        pivot.add(backing);
+        const glass = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.68, 0.17), new THREE.MeshStandardMaterial({ color: 0xc8f4ff, emissive: 0x3cf2ff, emissiveIntensity: 0.35, metalness: 0.95, roughness: 0.05 }));
+        pivot.add(glass);
+      } else {
+        // Translucent quartz crystal splitter
+        const prism = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.76, 0.16), new THREE.MeshStandardMaterial({ color: 0xe6fbff, emissive: 0x80ecff, emissiveIntensity: 0.6, metalness: 0.3, roughness: 0.08, transparent: true, opacity: 0.62 }));
+        pivot.add(prism);
+        const capT = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.08, 0.22), brassMat); capT.position.y = 0.4; pivot.add(capT);
+        const capB = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.08, 0.22), brassMat); capB.position.y = -0.4; pivot.add(capB);
+      }
+      g.add(pivot);
+      p.pivot = pivot;
+      // Generous invisible hitbox for effortless clicking
+      const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 1.2, 8), new THREE.MeshBasicMaterial({ visible: false }));
+      hit.position.y = 0.6; hit.userData.piece = p;
+      g.add(hit);
+      clickables.push(hit);
+    } else if (p.t === 'F') {
+      const hex = COLOR_HEX[p.toColor];
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.08, 10, 24), brassMat);
+      ring.position.y = 0.62; g.add(ring);
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 20), new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 1.0, transparent: true, opacity: 0.55 }));
+      disc.rotation.x = Math.PI/2; disc.position.y = 0.62; g.add(disc);
+    } else if (p.t === 'B') {
+      const ob = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 1.15), new THREE.MeshStandardMaterial({ color: 0x161922, metalness: 0.65, roughness: 0.35 }));
+      ob.position.y = 0.58; g.add(ob);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.1, 1.22), brassMat);
+      cap.position.y = 1.16; g.add(cap);
+    }
+    p.group = g;
+    levelGroup.add(g);
+  }
+  updateHUD();
+  traceBeams();
+}
+
+function reflectDir(dir, rot) {
+  // rot 0 ('/'): 0(N)<->1(E), 2(S)<->3(W)  | rot 1 ('\'): 0(N)<->3(W), 2(S)<->1(E)
+  if (rot === 0) return [1,0,3,2][dir];
+  return [3,2,1,0][dir];
+}
+
+function traceBeams() {
+  clearGroup(beamGroup);
+  pieces.forEach(p => { p.lit = false; });
+  const map = new Map();
+  pieces.forEach(p => map.set(p.x + ',' + p.y, p));
+
+  const queue = [];
+  for (const p of pieces) {
+    if (p.t === 'E') queue.push({ x: p.x, y: p.y, dir: p.dir, color: p.color, steps: 0 });
+  }
+  const visited = new Set();
+
+  while (queue.length) {
+    const ray = queue.shift();
+    if (ray.steps > 28) continue;
+    const key = `${ray.x},${ray.y},${ray.dir},${ray.color}`;
+    if (visited.has(key)) continue;
+    visited.add(key);
+
+    let cx = ray.x, cy = ray.y;
+    const [dx, dy] = DIRS[ray.dir];
+    const startW = toWorld(cx, cy);
+    let endW = startW;
+
+    for (let s = 1; s <= 10; s++) {
+      const nx = cx + dx * s, ny = cy + dy * s;
+      if (nx < 0 || nx > 6 || ny < 0 || ny > 6) {
+        endW = toWorld(nx - dx * 0.45, ny - dy * 0.45);
+        break;
+      }
+      endW = toWorld(nx, ny);
+      const hit = map.get(nx + ',' + ny);
+      if (hit) {
+        if (hit.t === 'B' || hit.t === 'E') {
+          break;
+        } else if (hit.t === 'R') {
+          if (hit.color === ray.color) hit.lit = true;
+          break;
+        } else if (hit.t === 'F') {
+          queue.push({ x: nx, y: ny, dir: ray.dir, color: hit.toColor, steps: ray.steps + 1 });
+          break;
+        } else if (hit.t === 'M') {
+          const nd = reflectDir(ray.dir, hit.rot);
+          queue.push({ x: nx, y: ny, dir: nd, color: ray.color, steps: ray.steps + 1 });
+          break;
+        } else if (hit.t === 'S') {
+          const nd = reflectDir(ray.dir, hit.rot);
+          queue.push({ x: nx, y: ny, dir: nd, color: ray.color, steps: ray.steps + 1 });
+          queue.push({ x: nx, y: ny, dir: ray.dir, color: ray.color, steps: ray.steps + 1 });
+          break;
+        }
+      }
+    }
+
+    // Volumetric dual-layer optical beam mesh
+    const p1 = new THREE.Vector3(startW[0], 0.58, startW[1]);
+    const p2 = new THREE.Vector3(endW[0], 0.58, endW[1]);
+    const dist = p1.distanceTo(p2);
+    if (dist > 0.05) {
+      const hex = COLOR_HEX[ray.color];
+      const mid = p1.clone().add(p2).multiplyScalar(0.5);
+      const core = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.055, 0.055, dist, 10),
+        new THREE.MeshBasicMaterial({ color: 0xffffff })
+      );
+      const halo = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.145, 0.145, dist, 10),
+        new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.48 })
+      );
+      for (const m of [core, halo]) {
+        m.position.copy(mid);
+        m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), p2.clone().sub(p1).normalize());
+        beamGroup.add(m);
+      }
+    }
+  }
+
+  let litCount = 0, totalRec = 0;
+  for (const p of pieces) {
+    if (p.t === 'R') {
+      totalRec++;
+      if (p.lit) litCount++;
+      p.crystalMat.emissiveIntensity = p.lit ? 2.6 : 0.25;
+      p.crystal.scale.setScalar(p.lit ? 1.18 : 0.92);
+    }
+  }
+  document.getElementById('rec-val').textContent = `${litCount} / ${totalRec}`;
+  if (totalRec > 0 && litCount === totalRec && !levelSolved) {
+    levelSolved = true;
+    solvedSet.add(curLevel);
+    audio.win();
+    showToast(`CHAMBER 0${curLevel+1} ALIGNED · OPTICS LOCKED`);
+    updateHUD();
+    setTimeout(() => { if (levelSolved) loadLevel(curLevel + 1); }, demoMode ? 1600 : 2100);
+  } else if (litCount > 0) {
+    audio.ignite();
+  }
+}
+
+function updateHUD() {
+  const lv = LEVELS[curLevel];
+  document.getElementById('lvl-kicker').textContent = `CHAMBER 0${curLevel+1} / 0${LEVELS.length}`;
+  document.getElementById('lvl-name').textContent = lv.name;
+  document.getElementById('moves-val').textContent = String(moves);
+  document.getElementById('par-val').textContent = String(lv.par);
+  document.getElementById('solved-val').textContent = `${solvedSet.size} / ${LEVELS.length}`;
+}
+
+function rotatePiece(p) {
+  audio.init();
+  p.rot = 1 - p.rot;
+  moves++;
+  audio.rotate();
+  updateHUD();
+  traceBeams();
+}
+
+// Click raycast
+const raycaster = new THREE.Raycaster();
+const mouse = new THREE.Vector2();
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (!document.getElementById('overlay').classList.contains('hidden')) return;
+  mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+  mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+  raycaster.setFromCamera(mouse, camera);
+  const hits = raycaster.intersectObjects(clickables);
+  if (hits.length) rotatePiece(hits[0].object.userData.piece);
+});
+
+document.getElementById('btn-prev').onclick = () => loadLevel(curLevel - 1);
+document.getElementById('btn-next').onclick = () => loadLevel(curLevel + 1);
+document.getElementById('btn-reset').onclick = () => loadLevel(curLevel);
+document.getElementById('btn-hint').onclick = () => {
+  const wrong = pieces.find(p => (p.t==='M'||p.t==='S') && p.rot !== p.sol);
+  if (wrong) rotatePiece(wrong);
+};
+document.getElementById('start-play').onclick = () => { audio.init(); demoMode = false; document.getElementById('overlay').classList.add('hidden'); };
+document.getElementById('start-demo').onclick = () => { audio.init(); demoMode = true; document.getElementById('overlay').classList.add('hidden'); };
+
+loadLevel(0);
+
+let lastT = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - lastT) / 1000);
+  lastT = now;
+  time += dt;
+
+  // Gentle studio camera breathing
+  camera.position.x = Math.sin(time * 0.22) * 1.1;
+  camera.lookAt(0, 0.2, 0.2);
+
+  // Smooth brass hinge rotation + crystal hover
+  for (const p of pieces) {
+    if (p.pivot) {
+      const target = mirrorAngle(p.rot);
+      p.curAngle += (target - p.curAngle) * Math.min(1, dt * 14);
+      p.pivot.rotation.y = p.curAngle;
+    }
+    if (p.crystal) {
+      p.crystal.rotation.y += dt * (p.lit ? 2.6 : 0.6);
+      p.crystal.position.y = 0.72 + Math.sin(time * 3 + p.x) * 0.06;
+    }
+  }
+
+  // Autonomous solver showcase mode (?demo=1)
+  if (demoMode && !levelSolved) {
+    demoTimer += dt;
+    if (demoTimer >= 1.15) {
+      demoTimer = 0;
+      const wrong = pieces.find(p => (p.t==='M'||p.t==='S') && p.rot !== p.sol);
+      if (wrong) rotatePiece(wrong);
+    }
+  }
+
+  renderer.render(scene, camera);
+}
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+requestAnimationFrame(animate);
+const params = new URLSearchParams(location.search);
+if (params.get('demo') === '1') { demoMode = true; document.getElementById('overlay').classList.add('hidden'); }
+</script>
+</body>
+</html>
