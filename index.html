@@ -2,607 +2,897 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>PRISM FOUNDRY — Optical Refraction Puzzle</title>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
+<title>PRISM FOUNDRY — Additive RGB Optics Puzzle</title>
+<meta name="description" content="Mix red, green and blue laser light with mirrors, splitters, dichroic crystals and combiner prisms across 18 solver-verified chambers."/>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;user-select:none}
-html,body{width:100%;height:100%;overflow:hidden;background:#090b10;font-family:'Inter',system-ui,-apple-system,sans-serif;color:#f3efe6}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#07090e;font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;color:#f3efe6}
 #canvas-wrap{position:fixed;inset:0}
-canvas{display:block;width:100%;height:100%}
-#hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:flex;flex-direction:column;justify-content:space-between;padding:20px 26px}
-.top-bar{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
-.panel{background:rgba(13,16,24,0.8);backdrop-filter:blur(12px);border:1px solid rgba(214,173,96,0.35);border-radius:12px;padding:12px 18px;box-shadow:0 12px 32px rgba(0,0,0,0.5)}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:flex;flex-direction:column;justify-content:space-between;padding:18px 22px}
+.top-bar{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.panel{background:rgba(12,15,23,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(214,173,96,.35);border-radius:12px;padding:11px 16px;box-shadow:0 12px 32px rgba(0,0,0,.5)}
 .kicker{font-size:10px;letter-spacing:2.4px;text-transform:uppercase;color:#d6ad60;font-weight:700}
-.title-sm{font-size:20px;font-weight:800;letter-spacing:1.2px;color:#fff8e8;margin-top:2px}
-.meta-row{display:flex;gap:18px;margin-top:6px;font-size:12px;color:#b8b2a2}
+.title-sm{font-size:19px;font-weight:800;letter-spacing:1.2px;color:#fff8e8;margin-top:2px}
+.meta-row{display:flex;gap:16px;margin-top:6px;font-size:12px;color:#b8b2a2;flex-wrap:wrap}
 .meta-row b{color:#ffe4a8}
-.actions{display:flex;gap:8px;pointer-events:auto}
-.btn{cursor:pointer;border:1px solid rgba(214,173,96,0.4);background:rgba(20,24,36,0.88);color:#f6ebd4;border-radius:9px;padding:9px 14px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;transition:all 0.14s}
-.btn:hover{background:rgba(214,173,96,0.22);border-color:#ffd77d;transform:translateY(-1px)}
+.actions{display:flex;gap:7px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end;max-width:100%}
+.btn{cursor:pointer;border:1px solid rgba(214,173,96,.4);background:rgba(20,24,36,.9);color:#f6ebd4;border-radius:9px;padding:9px 13px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;transition:background .14s,border-color .14s,transform .14s;font-family:inherit}
+.btn:hover{background:rgba(214,173,96,.22);border-color:#ffd77d;transform:translateY(-1px)}
+.btn:focus-visible{outline:2px solid #7ee8fa;outline-offset:2px}
 .btn.gold{background:linear-gradient(135deg,#e5b75c,#b8832c);color:#140e04;border:none}
-.bottom-bar{display:flex;justify-content:space-between;align-items:flex-end;gap:14px}
-.legend{display:flex;gap:14px;font-size:11px;color:#c9c1b0;align-items:center}
-.dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:middle}
-#status-toast{position:fixed;top:92px;left:50%;transform:translateX(-50%) scale(0.92);background:rgba(16,20,30,0.92);border:1px solid #ffd77d;color:#fff6dc;padding:10px 26px;border-radius:999px;font-size:14px;font-weight:800;letter-spacing:2px;text-transform:uppercase;opacity:0;transition:all 0.25s;pointer-events:none;z-index:15;box-shadow:0 0 32px rgba(255,215,125,0.35)}
-#status-toast.show{opacity:1;transform:translateX(-50%) scale(1)}
-#overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at center,rgba(18,22,34,0.65),rgba(7,8,12,0.94));backdrop-filter:blur(8px);transition:opacity 0.35s}
-#overlay.hidden{opacity:0;pointer-events:none}
-.card{max-width:610px;width:92%;text-align:center;background:rgba(14,17,26,0.92);border:1px solid rgba(214,173,96,0.45);border-radius:18px;padding:38px 34px;box-shadow:0 28px 80px rgba(0,0,0,0.75)}
-h1{font-size:44px;font-weight:900;letter-spacing:3.5px;background:linear-gradient(120deg,#fff7df 15%,#e5b75c 55%,#7ee8fa 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin:10px 0 14px}
-.sub{font-size:14px;line-height:1.65;color:#bcb4a2;margin-bottom:26px}
-.cta-row{display:flex;gap:12px;justify-content:center}
-.cta-row .btn{padding:14px 24px;font-size:13px}
-.credits{margin-top:20px;font-size:11px;color:#7e786b;letter-spacing:1px}
+.btn kbd{font-family:inherit;font-size:9px;opacity:.55;margin-left:4px}
+.bottom-bar{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.legend{display:flex;gap:12px;font-size:11px;color:#c9c1b0;align-items:center;flex-wrap:wrap;max-width:860px}
+.sw{display:inline-flex;align-items:center;gap:4px}
+.dot{width:16px;height:16px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:900;color:#0a0c12}
+.legend .pieces{color:#8f897a;flex-basis:100%}
+#tip{font-size:12px;color:#d9d2c0;max-width:420px;line-height:1.45}
+#tip b{color:#ffd77d}
+.side{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#status-toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.9);background:rgba(14,18,28,.94);border:1px solid #ffd77d;color:#fff6dc;padding:16px 30px;border-radius:16px;text-align:center;opacity:0;transition:all .28s;pointer-events:none;z-index:15;box-shadow:0 0 48px rgba(255,215,125,.35)}
+#status-toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#status-toast .t1{font-size:15px;font-weight:900;letter-spacing:2.4px}
+#status-toast .stars{font-size:30px;letter-spacing:6px;color:#ffd77d;margin:6px 0 2px;text-shadow:0 0 18px rgba(255,215,125,.7)}
+#status-toast .t2{font-size:12px;color:#c9c1b0;letter-spacing:1px}
+.overlay{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at center,rgba(18,22,34,.7),rgba(6,7,11,.95));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:opacity .35s,visibility 0s;padding:14px}
+.overlay.hidden{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
+.card{max-width:640px;width:100%;max-height:100%;overflow:auto;text-align:center;background:rgba(13,16,25,.94);border:1px solid rgba(214,173,96,.45);border-radius:18px;padding:34px 30px;box-shadow:0 28px 80px rgba(0,0,0,.75)}
+h1{font-size:44px;font-weight:900;letter-spacing:3.5px;background:linear-gradient(120deg,#ff3b5c 0%,#ffd93b 30%,#2ee67a 50%,#26f7ff 70%,#ff47e8 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;margin:10px 0 14px}
+h2{font-size:28px;font-weight:900;letter-spacing:3px;color:#fff6dc;margin:8px 0 12px}
+.sub{font-size:14px;line-height:1.65;color:#bcb4a2;margin-bottom:22px}
+.cta-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.cta-row .btn{padding:13px 22px;font-size:13px}
+.credits{margin-top:18px;font-size:11px;color:#7e786b;letter-spacing:1px}
+.mix-row{display:flex;justify-content:center;gap:14px;margin:0 0 20px;flex-wrap:wrap;font-size:12px;color:#c9c1b0;font-weight:700}
+.grid-sel{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:14px 0 18px}
+.tile{cursor:pointer;border:1px solid rgba(214,173,96,.35);background:rgba(22,26,38,.9);border-radius:10px;padding:10px 4px;color:#f6ebd4;font-family:inherit;transition:all .14s}
+.tile:hover{border-color:#ffd77d;background:rgba(214,173,96,.18)}
+.tile.cur{border-color:#7ee8fa;box-shadow:0 0 14px rgba(126,232,250,.35)}
+.tile .n{font-size:18px;font-weight:900}
+.tile .s{font-size:12px;letter-spacing:2px;color:#ffd77d;margin-top:2px}
+.tile .s i{color:#4a4538;font-style:normal}
+.tile .p{font-size:9px;color:#8f897a;margin-top:3px;letter-spacing:.5px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 22px}
+.stat{background:rgba(22,26,38,.9);border:1px solid rgba(214,173,96,.3);border-radius:12px;padding:12px 6px}
+.stat .v{font-size:24px;font-weight:900;color:#ffd77d}
+.stat .l{font-size:10px;letter-spacing:1.6px;color:#9c9584;text-transform:uppercase;margin-top:4px}
+.big-stars{font-size:38px;letter-spacing:8px;color:#ffd77d;text-shadow:0 0 22px rgba(255,215,125,.7)}
+@media (max-width:600px){
+  #hud{padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+  .top-bar{gap:8px}
+  .top-bar>.panel{flex:1 1 100%;padding:8px 12px}
+  .title-sm{font-size:15px}
+  .meta-row{gap:10px;font-size:11px;margin-top:3px}
+  .actions{width:100%;justify-content:space-between;gap:5px}
+  .btn{padding:8px 7px;font-size:10.5px;letter-spacing:.4px;flex:1 1 0;min-width:0}
+  .btn kbd{display:none}
+  .legend{display:none}
+  #tip{font-size:11px;max-width:100%}
+  .bottom-bar{flex-direction:column;align-items:stretch;gap:6px}
+  .side{flex-direction:row;justify-content:space-between;align-items:stretch}
+  .side .panel{padding:7px 10px}
+  h1{font-size:30px;letter-spacing:2px}
+  .card{padding:24px 16px}
+  .grid-sel{grid-template-columns:repeat(3,1fr)}
+  .stat .v{font-size:19px}
+  .big-stars{font-size:28px}
+}
 </style>
 </head>
 <body>
 <div id="canvas-wrap"></div>
-<div id="status-toast">CHAMBER ALIGNED · OPTICS LOCKED</div>
+<div id="status-toast"><div class="t1" id="toast-t1">CHAMBER ALIGNED</div><div class="stars" id="toast-stars">★★★</div><div class="t2" id="toast-t2"></div></div>
+
 <div id="hud">
   <div class="top-bar">
     <div class="panel">
-      <div class="kicker" id="lvl-kicker">CHAMBER 01 / 08</div>
+      <div class="kicker" id="lvl-kicker">CHAMBER 01 / 18</div>
       <div class="title-sm" id="lvl-name">FIRST REFLECTION</div>
       <div class="meta-row">
         <span>MOVES <b id="moves-val">0</b></span>
         <span>PAR <b id="par-val">2</b></span>
-        <span>RECEPTORS <b id="rec-val">0 / 1</b></span>
+        <span>LOCKS <b id="rec-val">0 / 1</b></span>
+        <span>BEST <b id="best-val">—</b></span>
       </div>
     </div>
     <div class="actions">
-      <button class="btn" id="btn-prev">◀ Prev</button>
-      <button class="btn" id="btn-reset">Reset</button>
-      <button class="btn" id="btn-hint">Hint</button>
-      <button class="btn gold" id="btn-next">Next ▶</button>
+      <button class="btn" id="btn-menu" title="Pause / Menu (Esc)">☰<kbd>Esc</kbd></button>
+      <button class="btn" id="btn-levels" title="Chamber select (L)">Levels</button>
+      <button class="btn" id="btn-undo" title="Undo (Z)">Undo<kbd>Z</kbd></button>
+      <button class="btn" id="btn-reset" title="Reset chamber (R)">Reset<kbd>R</kbd></button>
+      <button class="btn" id="btn-hint" title="Hint: one optimal move (H)">Hint<kbd>H</kbd></button>
+      <button class="btn gold" id="btn-next" title="Next chamber (N)">Next ▶</button>
     </div>
   </div>
   <div class="bottom-bar">
-    <div class="panel legend">
-      <span><i class="dot" style="background:#ff4b5c;box-shadow:0 0 8px #ff4b5c"></i>Red</span>
-      <span><i class="dot" style="background:#3cf2ff;box-shadow:0 0 8px #3cf2ff"></i>Cyan</span>
-      <span><i class="dot" style="background:#ffd447;box-shadow:0 0 8px #ffd447"></i>Amber (R+G)</span>
-      <span><i class="dot" style="background:#ffffff;box-shadow:0 0 10px #fff"></i>White (Full)</span>
-      <span style="color:#8f897a">| Click brass mirrors &amp; quartz splitters to rotate 45°</span>
+    <div class="panel legend" id="legend">
+      <span class="sw"><i class="dot" style="background:#ff3b5c">R</i>Red</span>
+      <span class="sw"><i class="dot" style="background:#2ee67a">G</i>Green</span>
+      <span class="sw"><i class="dot" style="background:#3aa8ff">B</i>Blue</span>
+      <span class="sw"><i class="dot" style="background:#ffd93b">Y</i>R+G</span>
+      <span class="sw"><i class="dot" style="background:#ff47e8">M</i>R+B</span>
+      <span class="sw"><i class="dot" style="background:#26f7ff">C</i>G+B</span>
+      <span class="sw"><i class="dot" style="background:#fff">W</i>R+G+B</span>
+      <span class="pieces">Click: mirrors &amp; splitters flip 90° · dichroics pass their tagged primary, reflect the rest · combiners add every beam and turn their output 90° · filters are fixed and subtract colour · receptor pips show incoming light (filled) vs. target (ring)</span>
     </div>
-    <div class="panel" style="font-size:11px;color:#b8b2a2">
-      SOLVED <b id="solved-val" style="color:#ffd77d">0 / 8</b>
+    <div class="side">
+      <div class="panel" id="tip"></div>
+      <div class="panel" style="font-size:11px;color:#b8b2a2;white-space:nowrap">SOLVED <b id="solved-val" style="color:#ffd77d">0 / 18</b> · ★ <b id="stars-val" style="color:#ffd77d">0 / 54</b></div>
     </div>
   </div>
 </div>
 
-<div id="overlay">
+<div id="overlay" class="overlay">
   <div class="card">
     <div class="kicker">CHROMA AWARDS SEASON 2 · PUZZLE &amp; STRATEGY</div>
     <h1>PRISM FOUNDRY</h1>
-    <p class="sub">Rotate brass mirrors, crystal beam-splitters, and chromatic filters across 8 handcrafted obsidian optical chambers. Align every colored laser beam to ignite all harmonic crystal receptors within par rotations.</p>
+    <p class="sub">Light adds up. Flip brass mirrors 90°, angle quartz splitters and dichroic crystals, and aim combiner prisms to fuse red, green and blue lasers into yellow, magenta, cyan and white. Fixed filters carve colour back out. Lock every spectral receptor across 18 solver-verified chambers, under par for three stars.</p>
+    <div class="mix-row">
+      <span style="color:#ffd93b">R + G = Y</span><span style="color:#ff47e8">R + B = M</span><span style="color:#26f7ff">G + B = C</span><span style="color:#fff">R + G + B = W</span>
+    </div>
     <div class="cta-row">
       <button class="btn gold" id="start-play">Enter Foundry</button>
+      <button class="btn" id="start-levels">Chamber Select</button>
       <button class="btn" id="start-demo">Watch Auto-Solver</button>
     </div>
-    <div class="credits">Created by Mevlana Yalçın · WebGL2 Three.js Optical Raytracer + WebAudio Glass Chimes</div>
+    <div class="credits">Created by Mevlana Yalçın · Three.js WebGL2 additive-light raytracer · BFS-verified chambers · Web Audio crystal harmonics</div>
   </div>
 </div>
 
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://unpkg.com/three@0.170.0/build/three.module.js"
-  }
-}
-</script>
-<script type="module">
-import * as THREE from 'three';
+<div id="levels" class="overlay hidden">
+  <div class="card">
+    <div class="kicker">CHAMBER SELECT</div>
+    <h2>THE FOUNDRY</h2>
+    <div class="grid-sel" id="grid-sel"></div>
+    <div class="cta-row"><button class="btn" id="levels-close">Close</button></div>
+  </div>
+</div>
 
-// === WebAudio Harmonic Glass & Brass Chimes ===
+<div id="pause" class="overlay hidden">
+  <div class="card">
+    <div class="kicker">PAUSED</div>
+    <h2>FOUNDRY MENU</h2>
+    <p class="sub" style="margin-bottom:16px">Z undo · R reset · H hint · N next · L chambers · M mute · Esc resume</p>
+    <div class="cta-row">
+      <button class="btn gold" id="pause-resume">Resume</button>
+      <button class="btn" id="pause-levels">Chamber Select</button>
+      <button class="btn" id="pause-reset">Restart Chamber</button>
+      <button class="btn" id="pause-sound">Sound: On</button>
+      <button class="btn" id="pause-title">Title Screen</button>
+    </div>
+  </div>
+</div>
+
+<div id="victory" class="overlay hidden">
+  <div class="card">
+    <div class="kicker">ALL 18 CHAMBERS ALIGNED</div>
+    <h1>FOUNDRY COMPLETE</h1>
+    <div class="big-stars" id="vic-stars">★★★</div>
+    <div class="stats">
+      <div class="stat"><div class="v" id="vic-moves">0</div><div class="l">Total moves</div></div>
+      <div class="stat"><div class="v" id="vic-par">0</div><div class="l">Total par</div></div>
+      <div class="stat"><div class="v" id="vic-starcount">0 / 54</div><div class="l">Stars earned</div></div>
+    </div>
+    <p class="sub" id="vic-note">White light forged. The foundry sings.</p>
+    <div class="cta-row">
+      <button class="btn gold" id="vic-replay">Replay from Chamber 1</button>
+      <button class="btn" id="vic-levels">Chamber Select</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from './vendor/three.module.min.js';
+import { EffectComposer } from './vendor/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from './vendor/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from './vendor/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from './vendor/addons/postprocessing/OutputPass.js';
+import { LEVELS, COLORS, DIRS, ROT_STATES, traceLight, solveLevel, starsFor, hintMove, distanceTable } from './optics.js';
+
+// ---------------------------------------------------------------------------
+// Load-time verification: compute shortest solution + exact par for all chambers.
+// ---------------------------------------------------------------------------
+const verifyT0 = performance.now();
+LEVELS.forEach((lv, i) => {
+  const ok = solveLevel(lv);
+  console.assert(ok, 'unsolvable chamber ' + (i + 1) + ' ' + lv.name);
+  console.assert(lv.par >= 2, 'trivial chamber ' + (i + 1));
+});
+console.info(`[PRISM FOUNDRY] ${LEVELS.filter(l => l.sol).length}/${LEVELS.length} chambers BFS-verified in ${(performance.now() - verifyT0).toFixed(1)} ms`);
+const TOTAL_PAR = LEVELS.reduce((a, l) => a + l.par, 0);
+
+// ---------------------------------------------------------------------------
+// Persistence
+// ---------------------------------------------------------------------------
+const SAVE_KEY = 'prismFoundry.v2';
+let save = { best: {}, muted: false };
+try { save = Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { /* private mode */ }
+const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* ignore */ } };
+const runBest = {}; // this session (used by demo mode, which never writes records)
+
+// ---------------------------------------------------------------------------
+// Web Audio: crystalline chord that gains one note per locked receptor
+// ---------------------------------------------------------------------------
 class GlassAudio {
-  constructor() { this.ctx = null; }
+  constructor() { this.ctx = null; this.muted = !!save.muted; }
   init() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     this.ctx = new AC();
     this.master = this.ctx.createGain();
-    this.master.gain.value = 0.24;
+    this.master.gain.value = this.muted ? 0 : 0.26;
+    const delay = this.ctx.createDelay(1);
+    delay.delayTime.value = 0.23;
+    const fb = this.ctx.createGain(); fb.gain.value = 0.32;
+    const wet = this.ctx.createGain(); wet.gain.value = 0.35;
+    const lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3800;
+    this.bus = this.ctx.createGain();
+    this.bus.connect(this.master);
+    this.bus.connect(delay); delay.connect(lp); lp.connect(fb); fb.connect(delay); lp.connect(wet); wet.connect(this.master);
     this.master.connect(this.ctx.destination);
   }
-  chime(freq, dur=0.45, vol=0.22) {
-    if (!this.ctx) return;
-    const t = this.ctx.currentTime;
+  setMuted(m) { this.muted = m; if (this.master) this.master.gain.value = m ? 0 : 0.26; }
+  chime(freq, dur = 0.5, vol = 0.2, when = 0, type = 'sine') {
+    if (!this.ctx || this.muted) return;
+    const t = this.ctx.currentTime + when;
     const o = this.ctx.createOscillator(), g = this.ctx.createGain();
-    o.type = 'sine'; o.frequency.setValueAtTime(freq, t);
-    g.gain.setValueAtTime(vol, t);
-    g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-    o.connect(g); g.connect(this.master);
-    o.start(t); o.stop(t + dur);
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0006, t + dur);
+    o.connect(g); g.connect(this.bus);
+    o.start(t); o.stop(t + dur + 0.05);
   }
-  rotate() { this.chime(330, 0.16, 0.16); this.chime(660, 0.12, 0.08); }
-  ignite() { this.chime(587.3, 0.55, 0.22); this.chime(880, 0.65, 0.16); }
-  win() { [523.25, 659.25, 783.99, 1046.5].forEach((f,i)=>setTimeout(()=>this.chime(f, 0.9, 0.2), i*95)); }
+  click() { this.chime(330, 0.14, 0.12, 0, 'triangle'); this.chime(990, 0.08, 0.04); }
+  undo() { this.chime(262, 0.12, 0.1, 0, 'triangle'); }
+  // C major pentatonic ladder: each locked receptor adds a higher note to the chord.
+  static NOTES = [523.25, 659.25, 783.99, 987.77, 1174.66, 1318.51, 1567.98];
+  ignite(lockedCount, delay = 0) {
+    const n = GlassAudio.NOTES;
+    for (let k = 0; k < lockedCount - 1 && k < n.length; k++) this.chime(n[k], 1.1, 0.05, delay + k * 0.012);
+    const top = n[Math.min(lockedCount - 1, n.length - 1)];
+    this.chime(top, 1.3, 0.2, delay); this.chime(top * 2, 0.7, 0.05, delay + 0.01);
+  }
+  win() { [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => this.chime(f, 1.4, 0.16, 0.08 + i * 0.085)); }
+  finale() { [261.63, 329.63, 392, 523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((f, i) => this.chime(f, 2.2, 0.13, i * 0.11)); }
 }
 const audio = new GlassAudio();
 
-// === Grid Optical Directions: 0=N(0,-1), 1=E(1,0), 2=S(0,1), 3=W(-1,0) ===
-const DIRS = [[0,-1],[1,0],[0,1],[-1,0]];
-const COLOR_HEX = { R: 0xff4b5c, C: 0x3cf2ff, A: 0xffd447, W: 0xffffff };
-
-// 8 Handcrafted 100% Solver-Verified Optical Chambers (7x7 Grid, coords 0..6)
-// Piece types:
-// 'E': emitter {x,y,dir,color}
-// 'R': receptor {x,y,color}
-// 'M': rotatable 45deg mirror {x,y,rot: 0='/' or 1='\', sol:0|1}
-//      rot=0 ('/'): N(0)<->E(1), S(2)<->W(3)
-//      rot=1 ('\'): N(0)<->W(3), S(2)<->E(1)
-// 'S': 50/50 beam splitter {x,y,rot: 0='/' or 1='\', sol:0|1} -> passes straight AND reflects like mirror!
-// 'F': chromatic prism filter {x,y,toColor:'A'|'C'|'R'} (recolors passing beam)
-// 'B': obsidian blocker pillar {x,y}
-const LEVELS = [
-  {
-    name: 'FIRST REFLECTION', par: 2,
-    pieces: [
-      {t:'E',x:0,y:3,dir:1,color:'C'},
-      {t:'M',x:3,y:3,rot:1,sol:0},
-      {t:'M',x:3,y:0,rot:0,sol:1},
-      {t:'R',x:6,y:0,color:'C'},
-      {t:'B',x:5,y:3},{t:'B',x:2,y:1}
-    ]
-  },
-  {
-    name: 'TWIN HARMONIC', par: 3,
-    pieces: [
-      {t:'E',x:0,y:3,dir:1,color:'A'},
-      {t:'S',x:3,y:3,rot:1,sol:0},
-      {t:'M',x:3,y:0,rot:1,sol:0},
-      {t:'R',x:6,y:3,color:'A'},
-      {t:'R',x:0,y:0,color:'A'},
-      {t:'B',x:4,y:1},{t:'B',x:2,y:5}
-    ]
-  },
-  {
-    name: 'RUBY CONDUIT', par: 3,
-    pieces: [
-      {t:'E',x:0,y:5,dir:1,color:'C'},
-      {t:'M',x:4,y:5,rot:1,sol:0},
-      {t:'F',x:4,y:3,toColor:'R'},
-      {t:'M',x:4,y:1,rot:1,sol:0},
-      {t:'R',x:1,y:1,color:'R'},
-      {t:'B',x:2,y:4},{t:'B',x:5,y:2}
-    ]
-  },
-  {
-    name: 'BIFURCATED GALLERY', par: 4,
-    pieces: [
-      {t:'E',x:3,y:6,dir:0,color:'C'},
-      {t:'S',x:3,y:3,rot:1,sol:0},
-      {t:'M',x:6,y:3,rot:1,sol:0},
-      {t:'M',x:3,y:0,rot:0,sol:1},
-      {t:'F',x:1,y:0,toColor:'A'},
-      {t:'R',x:0,y:0,color:'A'},
-      {t:'R',x:6,y:6,color:'C'},
-      {t:'B',x:1,y:4},{t:'B',x:5,y:1}
-    ]
-  },
-  {
-    name: 'THE OBSIDIAN VAULT', par: 4,
-    pieces: [
-      {t:'E',x:0,y:1,dir:1,color:'R'},
-      {t:'M',x:5,y:1,rot:0,sol:1},
-      {t:'S',x:5,y:5,rot:1,sol:0},
-      {t:'M',x:1,y:5,rot:0,sol:1},
-      {t:'F',x:1,y:3,toColor:'C'},
-      {t:'R',x:1,y:2,color:'C'},
-      {t:'R',x:5,y:6,color:'R'},
-      {t:'B',x:3,y:2},{t:'B',x:3,y:3},{t:'B',x:3,y:4}
-    ]
-  },
-  {
-    name: 'CROSSED SPECTRUM', par: 4,
-    pieces: [
-      {t:'E',x:0,y:2,dir:1,color:'C'},
-      {t:'E',x:2,y:6,dir:0,color:'R'},
-      {t:'M',x:5,y:2,rot:0,sol:1},
-      {t:'M',x:5,y:5,rot:1,sol:0},
-      {t:'M',x:2,y:1,rot:1,sol:0},
-      {t:'M',x:6,y:1,rot:0,sol:1},
-      {t:'R',x:6,y:6,color:'R'},
-      {t:'R',x:0,y:5,color:'C'},
-      {t:'B',x:3,y:3},{t:'B',x:4,y:4}
-    ]
-  },
-  {
-    name: 'TRIPLE RESONATOR', par: 5,
-    pieces: [
-      {t:'E',x:0,y:3,dir:1,color:'W'},
-      {t:'S',x:2,y:3,rot:1,sol:0},
-      {t:'S',x:5,y:3,rot:0,sol:1},
-      {t:'M',x:2,y:0,rot:0,sol:1},
-      {t:'M',x:5,y:6,rot:1,sol:0},
-      {t:'F',x:4,y:0,toColor:'A'},
-      {t:'F',x:3,y:6,toColor:'C'},
-      {t:'R',x:6,y:0,color:'A'},
-      {t:'R',x:6,y:3,color:'W'},
-      {t:'R',x:1,y:6,color:'C'},
-      {t:'B',x:3,y:2},{t:'B',x:4,y:4}
-    ]
-  },
-  {
-    name: 'GRAND FOUNDRY CORE', par: 6,
-    pieces: [
-      {t:'E',x:0,y:6,dir:1,color:'C'},
-      {t:'S',x:3,y:6,rot:1,sol:0},
-      {t:'M',x:6,y:6,rot:1,sol:0},
-      {t:'S',x:3,y:3,rot:0,sol:1},
-      {t:'M',x:0,y:3,rot:1,sol:0},
-      {t:'F',x:0,y:1,toColor:'A'},
-      {t:'M',x:6,y:0,rot:0,sol:1},
-      {t:'F',x:4,y:0,toColor:'R'},
-      {t:'R',x:0,y:0,color:'A'},
-      {t:'R',x:3,y:0,color:'R'},
-      {t:'R',x:3,y:1,color:'C'},
-      {t:'B',x:2,y:4},{t:'B',x:5,y:2},{t:'B',x:5,y:4}
-    ]
-  }
-];
-
-// === Three.js Architectural Obsidian & Brass Studio ===
+// ---------------------------------------------------------------------------
+// Renderer, camera, bloom
+// ---------------------------------------------------------------------------
 const wrap = document.getElementById('canvas-wrap');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+renderer.setPixelRatio(DPR);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.25;
+renderer.toneMappingExposure = 1.15;
 wrap.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x080a10);
-scene.fog = new THREE.FogExp2(0x080a10, 0.022);
+scene.background = new THREE.Color(0x07090e);
+scene.fog = new THREE.FogExp2(0x07090e, 0.02);
 
-const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 120);
-camera.position.set(0, 14.5, 11.5);
-camera.lookAt(0, 0, 0.4);
+const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 140);
+const CAM_BASE = new THREE.Vector3(0, 14.5, 11.5);
+camera.position.copy(CAM_BASE);
 
-scene.add(new THREE.AmbientLight(0x3a4358, 1.2));
-const warmKey = new THREE.DirectionalLight(0xffdfb0, 2.0);
-warmKey.position.set(10, 18, 10);
-scene.add(warmKey);
-const coolRim = new THREE.DirectionalLight(0x6ad8ff, 1.2);
-coolRim.position.set(-12, 12, -10);
-scene.add(coolRim);
+function fitCamera(baseFov, minAspect) {
+  const a = window.innerWidth / window.innerHeight;
+  camera.aspect = a;
+  camera.fov = a >= minAspect ? baseFov
+    : 2 * Math.atan(Math.tan(baseFov * Math.PI / 360) * minAspect / a) * 180 / Math.PI;
+  camera.updateProjectionMatrix();
+}
+fitCamera(42, 1.2);
 
-// Architectural foundry pedestal slab (7x7 tiles, cell size = 1.6)
+const composer = new EffectComposer(renderer);
+composer.setPixelRatio(Math.min(DPR, 1.5));
+composer.setSize(window.innerWidth, window.innerHeight);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth / 2, window.innerHeight / 2), 0.62, 0.45, 0.78);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+scene.add(new THREE.AmbientLight(0x3a4358, 1.1));
+const warmKey = new THREE.DirectionalLight(0xffdfb0, 1.9); warmKey.position.set(10, 18, 10); scene.add(warmKey);
+const coolRim = new THREE.DirectionalLight(0x6ad8ff, 1.1); coolRim.position.set(-12, 12, -10); scene.add(coolRim);
+
+// ---------------------------------------------------------------------------
+// Static foundry board (built once)
+// ---------------------------------------------------------------------------
 const CELL = 1.6;
+const BEAM_Y = 0.58;
 const toWorld = (gx, gy) => [(gx - 3) * CELL, (gy - 3) * CELL];
 
-const slab = new THREE.Mesh(
-  new THREE.BoxGeometry(7 * CELL + 1.2, 0.7, 7 * CELL + 1.2),
-  new THREE.MeshStandardMaterial({ color: 0x10131c, metalness: 0.75, roughness: 0.3 })
-);
-slab.position.y = -0.45;
-scene.add(slab);
-
+const slab = new THREE.Mesh(new THREE.BoxGeometry(7 * CELL + 1.2, 0.7, 7 * CELL + 1.2),
+  new THREE.MeshStandardMaterial({ color: 0x10131c, metalness: 0.75, roughness: 0.3 }));
+slab.position.y = -0.45; scene.add(slab);
 const frameMat = new THREE.MeshStandardMaterial({ color: 0xc99c4e, metalness: 0.9, roughness: 0.25 });
-for (const [x,z,w,d] of [[0,-6.1,12.6,0.22],[0,6.1,12.6,0.22],[-6.1,0,0.22,12.6],[6.1,0,0.22,12.6]]) {
+for (const [x, z, w, d] of [[0, -6.1, 12.6, 0.22], [0, 6.1, 12.6, 0.22], [-6.1, 0, 0.22, 12.6], [6.1, 0, 0.22, 12.6]]) {
   const bar = new THREE.Mesh(new THREE.BoxGeometry(w, 0.26, d), frameMat);
-  bar.position.set(x, -0.04, z);
-  scene.add(bar);
+  bar.position.set(x, -0.04, z); scene.add(bar);
+}
+{
+  const tileGeo = new THREE.BoxGeometry(CELL - 0.1, 0.08, CELL - 0.1);
+  const tileA = new THREE.MeshStandardMaterial({ color: 0x141824, metalness: 0.55, roughness: 0.42 });
+  const tileB = new THREE.MeshStandardMaterial({ color: 0x181d2b, metalness: 0.55, roughness: 0.42 });
+  const tiles = new THREE.InstancedMesh(tileGeo, tileA, 25);
+  const tilesB = new THREE.InstancedMesh(tileGeo, tileB, 24);
+  const m4 = new THREE.Matrix4(); let ia = 0, ib = 0;
+  for (let gx = 0; gx < 7; gx++) for (let gy = 0; gy < 7; gy++) {
+    const [wx, wz] = toWorld(gx, gy); m4.makeTranslation(wx, -0.06, wz);
+    if ((gx + gy) % 2 === 0) tiles.setMatrixAt(ia++, m4); else tilesB.setMatrixAt(ib++, m4);
+  }
+  scene.add(tiles, tilesB);
 }
 
-for (let gx = 0; gx < 7; gx++) {
-  for (let gy = 0; gy < 7; gy++) {
-    const [wx, wz] = toWorld(gx, gy);
-    const tile = new THREE.Mesh(
-      new THREE.BoxGeometry(CELL - 0.1, 0.08, CELL - 0.1),
-      new THREE.MeshStandardMaterial({ color: (gx+gy)%2===0 ? 0x141824 : 0x181d2b, metalness: 0.55, roughness: 0.42 })
-    );
-    tile.position.set(wx, -0.06, wz);
-    scene.add(tile);
+// ---------------------------------------------------------------------------
+// Shared geometry / material caches (no per-level or per-trace allocations)
+// ---------------------------------------------------------------------------
+const G = {
+  emBase: new THREE.CylinderGeometry(0.55, 0.65, 0.45, 8),
+  lens: new THREE.SphereGeometry(0.32, 20, 16),
+  barrel: new THREE.CylinderGeometry(0.16, 0.22, 0.55, 12),
+  recPed: new THREE.CylinderGeometry(0.5, 0.62, 0.32, 8),
+  crystal: new THREE.OctahedronGeometry(0.42, 0),
+  ring: new THREE.TorusGeometry(0.6, 0.05, 8, 32),
+  ringIn: new THREE.TorusGeometry(0.36, 0.04, 8, 28),
+  pivotBase: new THREE.CylinderGeometry(0.52, 0.6, 0.2, 16),
+  plate: new THREE.BoxGeometry(1.12, 0.74, 0.14),
+  glass: new THREE.BoxGeometry(1.06, 0.68, 0.17),
+  quartz: new THREE.BoxGeometry(1.15, 0.76, 0.16),
+  cap: new THREE.BoxGeometry(1.18, 0.08, 0.22),
+  combiner: new THREE.CylinderGeometry(0.5, 0.5, 0.8, 3),
+  arrow: new THREE.ConeGeometry(0.17, 0.4, 12),
+  filterRing: new THREE.TorusGeometry(0.48, 0.08, 10, 24),
+  filterDisc: new THREE.CylinderGeometry(0.42, 0.42, 0.08, 20),
+  block: new THREE.BoxGeometry(1.15, 1.15, 1.15),
+  blockCap: new THREE.BoxGeometry(1.22, 0.1, 1.22),
+  hit: new THREE.CylinderGeometry(0.78, 0.78, 1.3, 8),
+  hover: new THREE.RingGeometry(0.66, 0.78, 32),
+  beam: new THREE.CylinderGeometry(1, 1, 1, 12, 1, true),
+};
+G.beam.translate(0, 0.5, 0); // origin at start of segment, grows along +Y
+G.hover.rotateX(-Math.PI / 2);
+
+const MAT = {
+  brass: new THREE.MeshStandardMaterial({ color: 0xd6ad60, metalness: 0.92, roughness: 0.22 }),
+  darkBrass: new THREE.MeshStandardMaterial({ color: 0x3b3124, metalness: 0.85, roughness: 0.35 }),
+  mirror: new THREE.MeshStandardMaterial({ color: 0xc8f4ff, emissive: 0x3cf2ff, emissiveIntensity: 0.25, metalness: 0.95, roughness: 0.05 }),
+  quartz: new THREE.MeshStandardMaterial({ color: 0xe6fbff, emissive: 0x80ecff, emissiveIntensity: 0.45, metalness: 0.3, roughness: 0.08, transparent: true, opacity: 0.6 }),
+  combiner: new THREE.MeshStandardMaterial({ color: 0xf2f6ff, emissive: 0xbfd8ff, emissiveIntensity: 0.35, metalness: 0.2, roughness: 0.05, transparent: true, opacity: 0.72 }),
+  block: new THREE.MeshStandardMaterial({ color: 0x161922, metalness: 0.65, roughness: 0.35 }),
+  hit: new THREE.MeshBasicMaterial({ visible: false }),
+  hover: new THREE.MeshBasicMaterial({ color: 0xffd77d, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending }),
+  dimRing: new THREE.MeshBasicMaterial({ color: 0x2a2e3a }),
+};
+const cache = new Map();
+const cached = (key, make) => { if (!cache.has(key)) cache.set(key, make()); return cache.get(key); };
+const emissiveMat = (mask, intensity) => cached('em' + mask + ':' + intensity, () =>
+  new THREE.MeshStandardMaterial({ color: COLORS[mask].hex, emissive: COLORS[mask].hex, emissiveIntensity: intensity }));
+const basicMat = (mask, opacity = 1) => cached('bm' + mask + ':' + opacity, () =>
+  new THREE.MeshBasicMaterial({ color: COLORS[mask].hex, transparent: opacity < 1, opacity, toneMapped: false }));
+const tintMat = (mask) => cached('tint' + mask, () => new THREE.MeshStandardMaterial({ color: COLORS[mask].hex, emissive: COLORS[mask].hex, emissiveIntensity: 0.55, metalness: 0.3, roughness: 0.08, transparent: true, opacity: 0.62 }));
+const filterMat = (mask) => cached('filt' + mask, () => new THREE.MeshStandardMaterial({ color: COLORS[mask].hex, emissive: COLORS[mask].hex, emissiveIntensity: 0.9, transparent: true, opacity: 0.6 }));
+
+// Beam layer materials: core (hot, near-white), halo, outer glow. Additive.
+const BEAM_LAYERS = [{ r: 0.05, op: 0.95 }, { r: 0.11, op: 0.32 }, { r: 0.24, op: 0.07 }];
+const beamMat = (mask, layer) => cached('beam' + mask + ':' + layer, () => {
+  const c = new THREE.Color(COLORS[mask].hex);
+  if (layer === 0) c.lerp(new THREE.Color(0xffffff), 0.18);
+  else if (layer === 1) c.multiplyScalar(0.75);
+  return new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: BEAM_LAYERS[layer].op, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+});
+
+// Canvas sprite labels (colour-blind friendly letters + RGB pips), cached per key.
+const SPRITE_PX = 128;
+function labelTexture(key, draw) {
+  return cached('tex' + key, () => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = SPRITE_PX;
+    const g = cv.getContext('2d'); draw(g);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    return new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false, toneMapped: false });
+  });
+}
+function tagDisc(g, mask, sub) {
+  const c = COLORS[mask];
+  g.clearRect(0, 0, SPRITE_PX, SPRITE_PX);
+  g.beginPath(); g.arc(64, 50, 34, 0, Math.PI * 2); g.fillStyle = 'rgba(8,10,16,0.88)'; g.fill();
+  g.lineWidth = 6; g.strokeStyle = c.css; g.stroke();
+  g.fillStyle = c.css; g.font = '900 40px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(c.tag, 64, 52);
+  if (sub) { g.font = '800 18px system-ui,sans-serif'; g.fillStyle = '#f3efe6'; g.fillText(sub, 64, 104); }
+}
+const tagSprite = (mask, sub = '') => labelTexture('tag' + mask + sub, g => tagDisc(g, mask, sub));
+// Receptor HUD sprite: target letter + three pips (R,G,B). Ring = needed, fill = arriving.
+const receptorSprite = (want, got) => labelTexture('rec' + want + ':' + got, g => {
+  const c = COLORS[want], lit = want === got;
+  g.clearRect(0, 0, SPRITE_PX, SPRITE_PX);
+  g.beginPath(); g.roundRect(14, 6, 100, 112, 18); g.fillStyle = lit ? 'rgba(20,22,14,0.92)' : 'rgba(8,10,16,0.88)'; g.fill();
+  g.lineWidth = lit ? 7 : 4; g.strokeStyle = lit ? '#ffffff' : c.css; g.stroke();
+  g.fillStyle = c.css; g.font = '900 46px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(lit ? c.tag + '✓' : c.tag, 64, 42);
+  [1, 2, 4].forEach((bit, k) => {
+    const x = 34 + k * 30, y = 92, col = COLORS[bit].css;
+    g.beginPath(); g.arc(x, y, 10, 0, Math.PI * 2);
+    if (got & bit) { g.fillStyle = col; g.fill(); }
+    if (want & bit) { g.lineWidth = 4; g.strokeStyle = col; g.stroke(); }
+    else if (got & bit) { g.lineWidth = 3; g.strokeStyle = '#ffffff'; g.stroke(); } // excess light
+    else { g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,0.18)'; g.stroke(); }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Beam pool (3 additive layers per segment, reused across traces)
+// ---------------------------------------------------------------------------
+const beamGroup = new THREE.Group(); scene.add(beamGroup);
+const beamPool = [];
+const UP = new THREE.Vector3(0, 1, 0), tmpV = new THREE.Vector3();
+function beamSlot(i) {
+  while (beamPool.length <= i) {
+    const layers = BEAM_LAYERS.map((L, li) => { const m = new THREE.Mesh(G.beam, beamMat(7, li)); m.frustumCulled = false; m.renderOrder = 2 + li; beamGroup.add(m); return m; });
+    beamPool.push({ layers, len: 0, grow: 1, start: 0, active: false });
+  }
+  return beamPool[i];
+}
+
+// Particle bursts: one Points object with a fixed ring buffer.
+const MAX_P = 600;
+const pGeo = new THREE.BufferGeometry();
+const pPos = new Float32Array(MAX_P * 3), pCol = new Float32Array(MAX_P * 3), pVel = new Float32Array(MAX_P * 3), pLife = new Float32Array(MAX_P);
+pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+const pMat = new THREE.PointsMaterial({ size: 0.16, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+const particles = new THREE.Points(pGeo, pMat); particles.frustumCulled = false; scene.add(particles);
+for (let i = 0; i < MAX_P; i++) pPos[i * 3 + 1] = -50;
+let pHead = 0;
+function burst(wx, wy, wz, mask, n = 46, speed = 4.2) {
+  const col = new THREE.Color(COLORS[mask].hex).multiplyScalar(2);
+  for (let k = 0; k < n; k++) {
+    const i = pHead; pHead = (pHead + 1) % MAX_P;
+    const th = Math.random() * Math.PI * 2, ph = Math.acos(2 * Math.random() - 1), s = speed * (0.4 + Math.random() * 0.8);
+    pPos[i * 3] = wx; pPos[i * 3 + 1] = wy; pPos[i * 3 + 2] = wz;
+    pVel[i * 3] = Math.sin(ph) * Math.cos(th) * s; pVel[i * 3 + 1] = Math.abs(Math.cos(ph)) * s * 0.9 + 1.2; pVel[i * 3 + 2] = Math.sin(ph) * Math.sin(th) * s;
+    pCol[i * 3] = col.r; pCol[i * 3 + 1] = col.g; pCol[i * 3 + 2] = col.b; pLife[i] = 0.7 + Math.random() * 0.5;
   }
 }
 
-const levelGroup = new THREE.Group();
-const beamGroup = new THREE.Group();
-scene.add(levelGroup);
-scene.add(beamGroup);
+// ---------------------------------------------------------------------------
+// Game state
+// ---------------------------------------------------------------------------
+const levelGroup = new THREE.Group(); scene.add(levelGroup);
+let curLevel = 0, pieces = [], clickables = [], moves = 0, history = [];
+let levelSolved = false, demoMode = false, demoTimer = 0, time = 0, nowMs = 0;
+let prevSegs = new Map(), lastTrace = null, advanceTimer = null, toastTimer = null;
+const levelDisposables = [];
+const $ = id => document.getElementById(id);
+const overlayOpen = () => ['overlay', 'levels', 'pause', 'victory'].some(id => !$(id).classList.contains('hidden'));
 
-let curLevel = 0;
-let pieces = [];
-let clickables = [];
-let moves = 0;
-let solvedSet = new Set();
-let levelSolved = false;
-let demoMode = false;
-let demoTimer = 0;
-let time = 0;
+function bestFor(i) { return demoMode ? runBest[i] : (save.best[i] || runBest[i]); }
+function starTotal() { let s = 0; for (let i = 0; i < LEVELS.length; i++) { const b = bestFor(i); if (b) s += b.stars; } return s; }
+function solvedCount() { let s = 0; for (let i = 0; i < LEVELS.length; i++) if (bestFor(i)) s++; return s; }
+const starStr = n => '★'.repeat(n) + '☆'.repeat(3 - n);
 
-function clearGroup(g) { while (g.children.length) g.remove(g.children[0]); }
+function plateAngle(p) { return p.rot === 0 ? Math.PI / 4 : -Math.PI / 4; }      // '/' or '\'
+function dirAngle(d) { const [dx, dz] = DIRS[d]; return Math.atan2(-dz, dx); }
 
-function showToast(txt) {
-  const el = document.getElementById('status-toast');
-  el.textContent = txt;
-  el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 2100);
-}
-
-function mirrorAngle(rot) {
-  // rot 0 = '/' -> connects (N<->E, S<->W), plate faces along NE-SW (-45 deg)
-  return rot === 0 ? -Math.PI / 4 : Math.PI / 4;
+function clearLevel() {
+  while (levelGroup.children.length) levelGroup.remove(levelGroup.children[0]);
+  levelDisposables.splice(0).forEach(m => m.dispose());
 }
 
 function loadLevel(idx) {
+  clearTimeout(advanceTimer); clearTimeout(toastTimer);
+  $('status-toast').classList.remove('show');
   curLevel = (idx + LEVELS.length) % LEVELS.length;
   const lv = LEVELS[curLevel];
-  moves = 0;
-  levelSolved = false;
-  clearGroup(levelGroup);
-  pieces = lv.pieces.map(p => ({ ...p, lit: false, curAngle: p.rot !== undefined ? mirrorAngle(p.rot) : 0 }));
+  moves = 0; history = []; levelSolved = false; prevSegs = new Map();
+  pLife.fill(0); pCol.fill(0);
+  clearLevel();
+  pieces = lv.pieces.map(p => ({ ...p }));
   clickables = [];
-
-  const brassMat = new THREE.MeshStandardMaterial({ color: 0xd6ad60, metalness: 0.92, roughness: 0.22 });
-  const darkBrass = new THREE.MeshStandardMaterial({ color: 0x3b3124, metalness: 0.85, roughness: 0.35 });
+  const solvedTrace = traceLight(lv.pieces.map(q => ({ ...q, rot: q.sol ?? q.rot })));
 
   for (const p of pieces) {
     const [wx, wz] = toWorld(p.x, p.y);
-    const g = new THREE.Group();
-    g.position.set(wx, 0, wz);
-
+    const g = new THREE.Group(); g.position.set(wx, 0, wz);
     if (p.t === 'E') {
-      const hex = COLOR_HEX[p.color];
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, 0.45, 8), darkBrass);
-      base.position.y = 0.22; g.add(base);
-      const lens = new THREE.Mesh(new THREE.SphereGeometry(0.32, 16, 16), new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 2.2 }));
-      lens.position.y = 0.56; g.add(lens);
+      const base = new THREE.Mesh(G.emBase, MAT.darkBrass); base.position.y = 0.22; g.add(base);
+      const lens = new THREE.Mesh(G.lens, emissiveMat(p.c, 2.4)); lens.position.y = BEAM_Y; g.add(lens);
+      const barrel = new THREE.Mesh(G.barrel, MAT.brass);
       const [dx, dz] = DIRS[p.dir];
-      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.55, 12), brassMat);
-      barrel.rotation.z = Math.PI / 2;
-      barrel.rotation.y = -Math.atan2(dz, dx);
-      barrel.position.set(dx*0.38, 0.56, dz*0.38);
-      g.add(barrel);
+      barrel.rotation.set(0, dirAngle(p.dir), Math.PI / 2, 'YXZ');
+      barrel.position.set(dx * 0.4, BEAM_Y, dz * 0.4); g.add(barrel);
+      const tag = new THREE.Sprite(tagSprite(p.c)); tag.scale.setScalar(0.62); tag.position.set(0, 1.35, 0); g.add(tag);
     } else if (p.t === 'R') {
-      const hex = COLOR_HEX[p.color];
-      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.62, 0.32, 8), brassMat);
-      ped.position.y = 0.16; g.add(ped);
-      const crystalMat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.35, metalness: 0.2, roughness: 0.12, transparent: true, opacity: 0.9 });
-      const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.46, 0), crystalMat);
-      crystal.position.y = 0.72; g.add(crystal);
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.045, 8, 24), new THREE.MeshBasicMaterial({ color: hex }));
-      ring.rotation.x = Math.PI / 2; ring.position.y = 0.35; g.add(ring);
-      p.crystal = crystal; p.crystalMat = crystalMat;
-    } else if (p.t === 'M' || p.t === 'S') {
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.6, 0.2, 16), brassMat);
-      base.position.y = 0.1; g.add(base);
-      const pivot = new THREE.Group();
-      pivot.position.y = 0.58;
-      pivot.rotation.y = p.curAngle;
+      const ped = new THREE.Mesh(G.recPed, MAT.brass); ped.position.y = 0.16; g.add(ped);
+      const crystalMat = new THREE.MeshStandardMaterial({ color: COLORS[p.c].hex, emissive: COLORS[p.c].hex, emissiveIntensity: 0.25, metalness: 0.2, roughness: 0.12, transparent: true, opacity: 0.92 });
+      levelDisposables.push(crystalMat);
+      const crystal = new THREE.Mesh(G.crystal, crystalMat); crystal.position.y = 0.78; g.add(crystal);
+      const ring = new THREE.Mesh(G.ring, basicMat(p.c, 0.9)); ring.rotation.x = Math.PI / 2; ring.position.y = 0.36; g.add(ring);
+      const inner = new THREE.Mesh(G.ringIn, MAT.dimRing); inner.rotation.x = Math.PI / 2; inner.position.y = 0.37; g.add(inner);
+      const label = new THREE.Sprite(receptorSprite(p.c, 0)); label.scale.setScalar(0.78); label.position.set(0, 1.65, 0); g.add(label);
+      Object.assign(p, { crystal, crystalMat, ring, inner, label, lit: false, got: 0, glow: 0 });
+    } else if (ROT_STATES[p.t]) {
+      const base = new THREE.Mesh(G.pivotBase, MAT.brass); base.position.y = 0.1; g.add(base);
+      const pivot = new THREE.Group(); pivot.position.y = BEAM_Y;
       if (p.t === 'M') {
-        const backing = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.74, 0.14), darkBrass);
-        pivot.add(backing);
-        const glass = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.68, 0.17), new THREE.MeshStandardMaterial({ color: 0xc8f4ff, emissive: 0x3cf2ff, emissiveIntensity: 0.35, metalness: 0.95, roughness: 0.05 }));
-        pivot.add(glass);
-      } else {
-        // Translucent quartz crystal splitter
-        const prism = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.76, 0.16), new THREE.MeshStandardMaterial({ color: 0xe6fbff, emissive: 0x80ecff, emissiveIntensity: 0.6, metalness: 0.3, roughness: 0.08, transparent: true, opacity: 0.62 }));
-        pivot.add(prism);
-        const capT = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.08, 0.22), brassMat); capT.position.y = 0.4; pivot.add(capT);
-        const capB = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.08, 0.22), brassMat); capB.position.y = -0.4; pivot.add(capB);
+        pivot.add(new THREE.Mesh(G.plate, MAT.darkBrass), new THREE.Mesh(G.glass, MAT.mirror));
+      } else if (p.t === 'S' || p.t === 'D') {
+        pivot.add(new THREE.Mesh(G.quartz, p.t === 'D' ? tintMat(p.pass) : MAT.quartz));
+        const ct = new THREE.Mesh(G.cap, MAT.brass); ct.position.y = 0.4;
+        const cb = new THREE.Mesh(G.cap, MAT.brass); cb.position.y = -0.4;
+        pivot.add(ct, cb);
+        if (p.t === 'D') { const tag = new THREE.Sprite(tagSprite(p.pass, 'PASS')); tag.scale.setScalar(0.62); tag.position.set(0, 1.4, 0); g.add(tag); }
+      } else if (p.t === 'C') {
+        const prism = new THREE.Mesh(G.combiner, MAT.combiner); prism.position.y = 0.0; pivot.add(prism);
+        const arrow = new THREE.Mesh(G.arrow, MAT.brass); arrow.rotation.z = -Math.PI / 2; arrow.position.set(0.62, 0, 0); pivot.add(arrow);
+        const core = new THREE.Mesh(G.lens, MAT.combiner); core.scale.setScalar(0.5); core.position.y = 0.5; pivot.add(core);
+        p.core = core;
       }
-      g.add(pivot);
-      p.pivot = pivot;
-      // Generous invisible hitbox for effortless clicking
-      const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 1.2, 8), new THREE.MeshBasicMaterial({ visible: false }));
-      hit.position.y = 0.6; hit.userData.piece = p;
-      g.add(hit);
+      g.add(pivot); p.pivot = pivot;
+      p.angle = p.t === 'C' ? dirAngle(p.rot) : plateAngle(p);
+      p.targetAngle = p.angle; pivot.rotation.y = p.angle;
+      const hit = new THREE.Mesh(G.hit, MAT.hit); hit.position.y = 0.6; hit.userData.piece = p; g.add(hit);
+      const hover = new THREE.Mesh(G.hover, MAT.hover.clone()); hover.position.y = 0.03; g.add(hover);
+      levelDisposables.push(hover.material);
+      p.hover = hover; p.flash = 0;
       clickables.push(hit);
     } else if (p.t === 'F') {
-      const hex = COLOR_HEX[p.toColor];
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.08, 10, 24), brassMat);
-      ring.position.y = 0.62; g.add(ring);
-      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 20), new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 1.0, transparent: true, opacity: 0.55 }));
-      disc.rotation.x = Math.PI/2; disc.position.y = 0.62; g.add(disc);
-    } else if (p.t === 'B') {
-      const ob = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 1.15), new THREE.MeshStandardMaterial({ color: 0x161922, metalness: 0.65, roughness: 0.35 }));
-      ob.position.y = 0.58; g.add(ob);
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.1, 1.22), brassMat);
-      cap.position.y = 1.16; g.add(cap);
+      // Face the filter across the beam axis it carries in the solved circuit.
+      const holder = new THREE.Group(); holder.position.y = BEAM_Y; g.add(holder);
+      const seg = solvedTrace.segments.find(s => s.hit === pieces.indexOf(p) && s.mask);
+      if (seg && (seg.d === 1 || seg.d === 3)) holder.rotation.y = Math.PI / 2;
+      const ring = new THREE.Mesh(G.filterRing, MAT.brass); holder.add(ring);
+      const disc = new THREE.Mesh(G.filterDisc, filterMat(p.c)); disc.rotation.x = Math.PI / 2; holder.add(disc);
+      const tag = new THREE.Sprite(tagSprite(p.c, 'FILTER')); tag.scale.setScalar(0.62); tag.position.set(0, 1.4, 0); g.add(tag);
+    } else if (p.t === 'W') {
+      const ob = new THREE.Mesh(G.block, MAT.block); ob.position.y = 0.58; g.add(ob);
+      const cap = new THREE.Mesh(G.blockCap, MAT.brass); cap.position.y = 1.16; g.add(cap);
     }
-    p.group = g;
-    levelGroup.add(g);
+    p.group = g; levelGroup.add(g);
   }
+  distanceTable(lv); // pre-build exact hint table for this chamber
+  $('tip').innerHTML = `<b>${String(curLevel + 1).padStart(2, '0')}</b> · ${lv.tip}`;
   updateHUD();
-  traceBeams();
+  retrace(false);
 }
 
-function reflectDir(dir, rot) {
-  // rot 0 ('/'): 0(N)<->1(E), 2(S)<->3(W)  | rot 1 ('\'): 0(N)<->3(W), 2(S)<->1(E)
-  if (rot === 0) return [1,0,3,2][dir];
-  return [3,2,1,0][dir];
+function setPieceAngle(p, instant) {
+  if (p.t === 'C') {
+    // advance along the shortest arc toward the new output face
+    let target = dirAngle(p.rot);
+    while (target - p.targetAngle > Math.PI) target -= Math.PI * 2;
+    while (target - p.targetAngle < -Math.PI) target += Math.PI * 2;
+    p.targetAngle = target;
+  } else p.targetAngle = plateAngle(p);
+  if (instant) { p.angle = p.targetAngle; p.pivot.rotation.y = p.angle; }
 }
 
-function traceBeams() {
-  clearGroup(beamGroup);
-  pieces.forEach(p => { p.lit = false; });
-  const map = new Map();
-  pieces.forEach(p => map.set(p.x + ',' + p.y, p));
+// ---------------------------------------------------------------------------
+// Trace + render beams (with 90 ms per-segment travel animation)
+// ---------------------------------------------------------------------------
+const SEG_MS = 90;
+function retrace(fromMove) {
+  const res = traceLight(pieces);
+  lastTrace = res;
+  const segs = res.segments.filter(s => s.mask);
+  let minNew = Infinity;
+  for (const s of segs) { const k = s.x0 + ',' + s.y0 + ',' + s.d; if (prevSegs.get(k) !== s.mask) minNew = Math.min(minNew, s.depth); }
+  const nextPrev = new Map();
+  segs.forEach((s, i) => {
+    const k = s.x0 + ',' + s.y0 + ',' + s.d;
+    const slot = beamSlot(i);
+    const [ax, az] = toWorld(s.x0, s.y0), [bx, bz] = toWorld(s.x1, s.y1);
+    tmpV.set(bx - ax, 0, bz - az);
+    const len = tmpV.length();
+    tmpV.normalize();
+    const changed = prevSegs.get(k) !== s.mask;
+    slot.active = true; slot.len = len;
+    slot.start = changed ? nowMs + (s.depth - minNew) * SEG_MS : -1e9;
+    slot.grow = changed ? 0 : 1;
+    s.readyAt = changed ? slot.start + SEG_MS : nowMs;
+    slot.layers.forEach((m, li) => {
+      m.visible = true;
+      m.material = beamMat(s.mask, li);
+      m.position.set(ax, BEAM_Y, az);
+      m.quaternion.setFromUnitVectors(UP, tmpV);
+      const r = BEAM_LAYERS[li].r;
+      m.scale.set(r, Math.max(0.0001, len * slot.grow), r);
+    });
+    nextPrev.set(k, s.mask);
+  });
+  for (let i = segs.length; i < beamPool.length; i++) { beamPool[i].active = false; beamPool[i].layers.forEach(m => { m.visible = false; }); }
+  prevSegs = nextPrev;
 
-  const queue = [];
-  for (const p of pieces) {
-    if (p.t === 'E') queue.push({ x: p.x, y: p.y, dir: p.dir, color: p.color, steps: 0 });
+  // Receptors: newly locked ones ignite once, when their beam arrives.
+  let newlyLocked = 0;
+  for (const r of res.receptors) {
+    const p = pieces[r.i];
+    const arrive = Math.max(nowMs, ...segs.filter(s => s.hit === r.i).map(s => s.readyAt));
+    const wasLit = p.lit;
+    p.lit = r.lit; p.got = r.got;
+    p.pendingAt = arrive; p.pendingLabel = receptorSprite(p.c, r.got);
+    p.pendingInner = r.got ? basicMat(r.got, 0.95) : MAT.dimRing;
+    if (r.lit && !wasLit && fromMove) { p.igniteAt = arrive; newlyLocked++; }
   }
-  const visited = new Set();
-
-  while (queue.length) {
-    const ray = queue.shift();
-    if (ray.steps > 28) continue;
-    const key = `${ray.x},${ray.y},${ray.dir},${ray.color}`;
-    if (visited.has(key)) continue;
-    visited.add(key);
-
-    let cx = ray.x, cy = ray.y;
-    const [dx, dy] = DIRS[ray.dir];
-    const startW = toWorld(cx, cy);
-    let endW = startW;
-
-    for (let s = 1; s <= 10; s++) {
-      const nx = cx + dx * s, ny = cy + dy * s;
-      if (nx < 0 || nx > 6 || ny < 0 || ny > 6) {
-        endW = toWorld(nx - dx * 0.45, ny - dy * 0.45);
-        break;
-      }
-      endW = toWorld(nx, ny);
-      const hit = map.get(nx + ',' + ny);
-      if (hit) {
-        if (hit.t === 'B' || hit.t === 'E') {
-          break;
-        } else if (hit.t === 'R') {
-          if (hit.color === ray.color) hit.lit = true;
-          break;
-        } else if (hit.t === 'F') {
-          queue.push({ x: nx, y: ny, dir: ray.dir, color: hit.toColor, steps: ray.steps + 1 });
-          break;
-        } else if (hit.t === 'M') {
-          const nd = reflectDir(ray.dir, hit.rot);
-          queue.push({ x: nx, y: ny, dir: nd, color: ray.color, steps: ray.steps + 1 });
-          break;
-        } else if (hit.t === 'S') {
-          const nd = reflectDir(ray.dir, hit.rot);
-          queue.push({ x: nx, y: ny, dir: nd, color: ray.color, steps: ray.steps + 1 });
-          queue.push({ x: nx, y: ny, dir: ray.dir, color: ray.color, steps: ray.steps + 1 });
-          break;
-        }
-      }
-    }
-
-    // Volumetric dual-layer optical beam mesh
-    const p1 = new THREE.Vector3(startW[0], 0.58, startW[1]);
-    const p2 = new THREE.Vector3(endW[0], 0.58, endW[1]);
-    const dist = p1.distanceTo(p2);
-    if (dist > 0.05) {
-      const hex = COLOR_HEX[ray.color];
-      const mid = p1.clone().add(p2).multiplyScalar(0.5);
-      const core = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.055, 0.055, dist, 10),
-        new THREE.MeshBasicMaterial({ color: 0xffffff })
-      );
-      const halo = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.145, 0.145, dist, 10),
-        new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.48 })
-      );
-      for (const m of [core, halo]) {
-        m.position.copy(mid);
-        m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), p2.clone().sub(p1).normalize());
-        beamGroup.add(m);
-      }
-    }
+  if (fromMove && newlyLocked) {
+    const lockedNow = res.litCount;
+    const firstArrive = Math.min(...res.receptors.filter(r => pieces[r.i].igniteAt).map(r => pieces[r.i].igniteAt));
+    audio.ignite(lockedNow, Math.max(0, (firstArrive - nowMs) / 1000));
   }
+  $('rec-val').textContent = `${res.litCount} / ${res.total}`;
 
-  let litCount = 0, totalRec = 0;
-  for (const p of pieces) {
-    if (p.t === 'R') {
-      totalRec++;
-      if (p.lit) litCount++;
-      p.crystalMat.emissiveIntensity = p.lit ? 2.6 : 0.25;
-      p.crystal.scale.setScalar(p.lit ? 1.18 : 0.92);
-    }
-  }
-  document.getElementById('rec-val').textContent = `${litCount} / ${totalRec}`;
-  if (totalRec > 0 && litCount === totalRec && !levelSolved) {
+  if (res.solved && !levelSolved && fromMove) {
     levelSolved = true;
-    solvedSet.add(curLevel);
-    audio.win();
-    showToast(`CHAMBER 0${curLevel+1} ALIGNED · OPTICS LOCKED`);
-    updateHUD();
-    setTimeout(() => { if (levelSolved) loadLevel(curLevel + 1); }, demoMode ? 1600 : 2100);
-  } else if (litCount > 0) {
-    audio.ignite();
+    onSolved(Math.max(0, ...segs.map(s => s.readyAt)) - nowMs);
   }
+}
+
+function onSolved(delayMs) {
+  const lv = LEVELS[curLevel];
+  const stars = starsFor(moves, lv.par);
+  const rec = { moves, stars };
+  const better = (a, b) => !a || b.stars > a.stars || (b.stars === a.stars && b.moves < a.moves);
+  if (better(runBest[curLevel], rec)) runBest[curLevel] = rec;
+  if (!demoMode && better(save.best[curLevel], rec)) { save.best[curLevel] = rec; persist(); }
+  toastTimer = setTimeout(() => {
+    audio.win();
+    $('toast-t1').textContent = `CHAMBER ${String(curLevel + 1).padStart(2, '0')} ALIGNED`;
+    $('toast-stars').textContent = starStr(stars);
+    $('toast-t2').textContent = `${moves} moves · par ${lv.par}`;
+    $('status-toast').classList.add('show');
+    updateHUD();
+  }, delayMs + 120);
+  const last = curLevel === LEVELS.length - 1;
+  advanceTimer = setTimeout(() => {
+    $('status-toast').classList.remove('show');
+    if (last) showVictory(); else loadLevel(curLevel + 1);
+  }, delayMs + (demoMode ? 1500 : 2300));
+}
+
+function showVictory() {
+  let totalMoves = 0, totalStars = 0, solved = 0;
+  for (let i = 0; i < LEVELS.length; i++) { const b = runBest[i] || bestFor(i); if (b) { totalMoves += b.moves; totalStars += b.stars; solved++; } }
+  $('vic-moves').textContent = totalMoves;
+  $('vic-par').textContent = TOTAL_PAR;
+  $('vic-starcount').textContent = `${totalStars} / ${LEVELS.length * 3}`;
+  const avg = solved ? totalStars / solved : 0;
+  $('vic-stars').textContent = starStr(Math.max(1, Math.round(avg)));
+  $('vic-note').textContent = solved < LEVELS.length
+    ? `${solved} / ${LEVELS.length} chambers forged. Return to any unlit chamber from Chamber Select.`
+    : (totalMoves <= TOTAL_PAR ? 'Perfect foundry: every chamber at par. White light forged.' : `White light forged. ${totalMoves - TOTAL_PAR} moves over par: chase three stars everywhere.`);
+  audio.finale();
+  for (let k = 0; k < 6; k++) setTimeout(() => burst((Math.random() - 0.5) * 8, 1, (Math.random() - 0.5) * 8, [1, 2, 4, 3, 5, 6][k], 70, 6), k * 160);
+  openOverlay('victory');
 }
 
 function updateHUD() {
   const lv = LEVELS[curLevel];
-  document.getElementById('lvl-kicker').textContent = `CHAMBER 0${curLevel+1} / 0${LEVELS.length}`;
-  document.getElementById('lvl-name').textContent = lv.name;
-  document.getElementById('moves-val').textContent = String(moves);
-  document.getElementById('par-val').textContent = String(lv.par);
-  document.getElementById('solved-val').textContent = `${solvedSet.size} / ${LEVELS.length}`;
+  $('lvl-kicker').textContent = `CHAMBER ${String(curLevel + 1).padStart(2, '0')} / ${LEVELS.length}`;
+  $('lvl-name').textContent = lv.name;
+  $('moves-val').textContent = String(moves);
+  $('par-val').textContent = String(lv.par);
+  const b = bestFor(curLevel);
+  $('best-val').textContent = b ? `${b.moves} ${'★'.repeat(b.stars)}` : '—';
+  $('solved-val').textContent = `${solvedCount()} / ${LEVELS.length}`;
+  $('stars-val').textContent = `${starTotal()} / ${LEVELS.length * 3}`;
 }
 
-function rotatePiece(p) {
+// ---------------------------------------------------------------------------
+// Moves, undo, hint
+// ---------------------------------------------------------------------------
+function rotatePiece(p, opts = {}) {
+  if (levelSolved) return;
   audio.init();
-  p.rot = 1 - p.rot;
+  p.rot = (p.rot + 1) % ROT_STATES[p.t];
+  setPieceAngle(p);
+  history.push(pieces.indexOf(p));
   moves++;
-  audio.rotate();
+  p.flash = opts.hint ? 1.4 : 0.6;
+  audio.click();
   updateHUD();
-  traceBeams();
+  retrace(true);
+}
+function undo() {
+  if (levelSolved || !history.length) return;
+  const p = pieces[history.pop()];
+  p.rot = (p.rot - 1 + ROT_STATES[p.t]) % ROT_STATES[p.t];
+  setPieceAngle(p);
+  moves = Math.max(0, moves - 1);
+  p.flash = 0.5;
+  audio.init(); audio.undo();
+  updateHUD(); retrace(false);
+}
+function resetLevel() { if (!levelSolved) loadLevel(curLevel); }
+function hint() {
+  if (levelSolved) return;
+  const i = hintMove(LEVELS[curLevel], pieces); // optimal move from the CURRENT state: never dead-ends
+  if (i >= 0) rotatePiece(pieces[i], { hint: true });
 }
 
-// Click raycast
+// ---------------------------------------------------------------------------
+// Input
+// ---------------------------------------------------------------------------
 const raycaster = new THREE.Raycaster();
 const mouse = new THREE.Vector2();
-renderer.domElement.addEventListener('pointerdown', e => {
-  if (!document.getElementById('overlay').classList.contains('hidden')) return;
-  mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-  mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+let hovered = null;
+function pick(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  mouse.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+  mouse.y = -((e.clientY - r.top) / r.height) * 2 + 1;
   raycaster.setFromCamera(mouse, camera);
-  const hits = raycaster.intersectObjects(clickables);
-  if (hits.length) rotatePiece(hits[0].object.userData.piece);
+  const hits = raycaster.intersectObjects(clickables, false);
+  return hits.length ? hits[0].object.userData.piece : null;
+}
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (overlayOpen() || levelSolved || demoMode) return;
+  const p = pick(e);
+  if (p) rotatePiece(p);
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  hovered = overlayOpen() ? null : pick(e);
+  renderer.domElement.style.cursor = hovered && !levelSolved ? 'pointer' : 'default';
 });
 
-document.getElementById('btn-prev').onclick = () => loadLevel(curLevel - 1);
-document.getElementById('btn-next').onclick = () => loadLevel(curLevel + 1);
-document.getElementById('btn-reset').onclick = () => loadLevel(curLevel);
-document.getElementById('btn-hint').onclick = () => {
-  const wrong = pieces.find(p => (p.t==='M'||p.t==='S') && p.rot !== p.sol);
-  if (wrong) rotatePiece(wrong);
-};
-document.getElementById('start-play').onclick = () => { audio.init(); demoMode = false; document.getElementById('overlay').classList.add('hidden'); };
-document.getElementById('start-demo').onclick = () => { audio.init(); demoMode = true; document.getElementById('overlay').classList.add('hidden'); };
+function openOverlay(id) {
+  ['levels', 'pause', 'victory'].forEach(o => { if (o !== id) $(o).classList.add('hidden'); });
+  if (id === 'levels') buildLevelGrid();
+  $(id).classList.remove('hidden');
+  document.activeElement?.blur();
+}
+function closeOverlays() { ['overlay', 'levels', 'pause', 'victory'].forEach(o => $(o).classList.add('hidden')); document.activeElement?.blur(); }
 
+function buildLevelGrid() {
+  const el = $('grid-sel'); el.innerHTML = '';
+  LEVELS.forEach((lv, i) => {
+    const b = bestFor(i);
+    const t = document.createElement('button');
+    t.className = 'tile' + (i === curLevel ? ' cur' : '');
+    t.title = lv.name;
+    t.innerHTML = `<div class="n">${String(i + 1).padStart(2, '0')}</div><div class="s">${b ? '★'.repeat(b.stars) + '<i>' + '★'.repeat(3 - b.stars) + '</i>' : '<i>★★★</i>'}</div><div class="p">${b ? b.moves + ' / ' : ''}PAR ${lv.par}</div>`;
+    t.onclick = () => { audio.init(); stopDemo(); closeOverlays(); loadLevel(i); };
+    el.appendChild(t);
+  });
+}
+function stopDemo() { demoMode = false; }
+function startPlay() { audio.init(); stopDemo(); closeOverlays(); }
+function startDemo() { audio.init(); demoMode = true; demoTimer = 0; closeOverlays(); loadLevel(0); }
+
+$('btn-menu').onclick = () => openOverlay('pause');
+$('btn-levels').onclick = () => openOverlay('levels');
+$('btn-undo').onclick = () => { undo(); document.activeElement?.blur(); };
+$('btn-reset').onclick = () => { resetLevel(); document.activeElement?.blur(); };
+$('btn-hint').onclick = () => { hint(); document.activeElement?.blur(); };
+$('btn-next').onclick = () => { audio.init(); if (curLevel === LEVELS.length - 1 && levelSolved) return; loadLevel(curLevel + 1); document.activeElement?.blur(); };
+$('start-play').onclick = startPlay;
+$('start-levels').onclick = () => { audio.init(); $('overlay').classList.add('hidden'); openOverlay('levels'); };
+$('start-demo').onclick = startDemo;
+$('levels-close').onclick = () => { closeOverlays(); };
+$('pause-resume').onclick = () => closeOverlays();
+$('pause-levels').onclick = () => openOverlay('levels');
+$('pause-reset').onclick = () => { closeOverlays(); loadLevel(curLevel); };
+$('pause-title').onclick = () => { closeOverlays(); stopDemo(); $('overlay').classList.remove('hidden'); };
+const soundBtn = () => { $('pause-sound').textContent = 'Sound: ' + (audio.muted ? 'Off' : 'On'); };
+$('pause-sound').onclick = () => { audio.init(); audio.setMuted(!audio.muted); save.muted = audio.muted; persist(); soundBtn(); };
+soundBtn();
+$('vic-replay').onclick = () => { closeOverlays(); stopDemo(); for (const k in runBest) delete runBest[k]; loadLevel(0); };
+$('vic-levels').onclick = () => { stopDemo(); openOverlay('levels'); };
+
+window.addEventListener('keydown', e => {
+  if (e.repeat) return;
+  const k = e.key.toLowerCase();
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    if (!$('pause').classList.contains('hidden') || !$('levels').classList.contains('hidden')) closeOverlays();
+    else if ($('overlay').classList.contains('hidden') && $('victory').classList.contains('hidden')) openOverlay('pause');
+    return;
+  }
+  if (overlayOpen()) return;
+  if (k === 'z') { e.preventDefault(); undo(); }
+  else if (k === 'r') resetLevel();
+  else if (k === 'h') hint();
+  else if (k === 'n') $('btn-next').onclick();
+  else if (k === 'l') openOverlay('levels');
+  else if (k === 'm') $('pause-sound').onclick();
+});
+
+// ---------------------------------------------------------------------------
+// Frame loop
+// ---------------------------------------------------------------------------
 loadLevel(0);
-
 let lastT = performance.now();
 function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min(0.05, (now - lastT) / 1000);
-  lastT = now;
-  time += dt;
+  lastT = now; nowMs = now; time += dt;
 
-  // Gentle studio camera breathing
-  camera.position.x = Math.sin(time * 0.22) * 1.1;
-  camera.lookAt(0, 0.2, 0.2);
+  camera.position.set(CAM_BASE.x + Math.sin(time * 0.22) * 0.7, CAM_BASE.y, CAM_BASE.z);
+  camera.lookAt(0, 0.2, 0.25);
 
-  // Smooth brass hinge rotation + crystal hover
+  // beam travel animation + gentle shimmer
+  for (const slot of beamPool) {
+    if (!slot.active || slot.grow >= 1) continue;
+    slot.grow = Math.min(1, Math.max(0, (now - slot.start) / SEG_MS));
+    for (const m of slot.layers) m.scale.y = Math.max(0.0001, slot.len * slot.grow);
+  }
+  const shimmer = 0.85 + Math.sin(time * 9) * 0.08 + Math.sin(time * 23) * 0.04;
+  for (const [k, m] of cache) if (k.startsWith('beam') && k.endsWith(':2')) m.opacity = BEAM_LAYERS[2].op * shimmer;
+
   for (const p of pieces) {
     if (p.pivot) {
-      const target = mirrorAngle(p.rot);
-      p.curAngle += (target - p.curAngle) * Math.min(1, dt * 14);
-      p.pivot.rotation.y = p.curAngle;
+      p.angle += (p.targetAngle - p.angle) * Math.min(1, dt * 16);
+      p.pivot.rotation.y = p.angle;
+      const hov = (p === hovered && !levelSolved) ? 0.55 : 0;
+      p.flash = Math.max(0, p.flash - dt * 1.6);
+      p.hover.material.opacity += (Math.max(hov, p.flash) - p.hover.material.opacity) * Math.min(1, dt * 14);
+      if (p.core) p.core.rotation.y += dt * 1.5;
     }
-    if (p.crystal) {
-      p.crystal.rotation.y += dt * (p.lit ? 2.6 : 0.6);
-      p.crystal.position.y = 0.72 + Math.sin(time * 3 + p.x) * 0.06;
+    if (p.t === 'R') {
+      if (p.pendingAt !== undefined && now >= p.pendingAt) {
+        p.label.material = p.pendingLabel; p.inner.material = p.pendingInner; p.pendingAt = undefined;
+      }
+      if (p.igniteAt && now >= p.igniteAt) {
+        p.igniteAt = 0; p.glow = 1.6;
+        const [wx, wz] = toWorld(p.x, p.y); burst(wx, 0.85, wz, p.c);
+      }
+      const showLit = p.lit && p.pendingAt === undefined;
+      p.glow = Math.max(showLit ? 1 : 0, p.glow - dt * 1.2);
+      p.crystalMat.emissiveIntensity = 0.25 + p.glow * 2.6 + (showLit ? Math.sin(time * 4 + p.x) * 0.3 : 0);
+      p.crystal.scale.setScalar(0.92 + p.glow * 0.22);
+      p.crystal.rotation.y += dt * (showLit ? 2.6 : 0.6);
+      p.crystal.position.y = 0.78 + Math.sin(time * 3 + p.x) * 0.06;
+      p.ring.scale.setScalar(1 + (showLit ? 0.06 + Math.sin(time * 5) * 0.03 : 0));
     }
   }
 
-  // Autonomous solver showcase mode (?demo=1)
-  if (demoMode && !levelSolved) {
+  // particles
+  for (let i = 0; i < MAX_P; i++) {
+    if (pLife[i] <= 0) continue;
+    pLife[i] -= dt;
+    if (pLife[i] <= 0) { pPos[i * 3 + 1] = -50; pCol[i * 3] = pCol[i * 3 + 1] = pCol[i * 3 + 2] = 0; continue; }
+    pVel[i * 3 + 1] -= 6 * dt;
+    if (pPos[i * 3 + 1] < -0.2) pLife[i] = 0.0001;
+    pPos[i * 3] += pVel[i * 3] * dt; pPos[i * 3 + 1] += pVel[i * 3 + 1] * dt; pPos[i * 3 + 2] += pVel[i * 3 + 2] * dt;
+    pCol[i * 3] *= 0.985; pCol[i * 3 + 1] *= 0.985; pCol[i * 3 + 2] *= 0.985;
+  }
+  pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
+
+  // Auto-solver: BFS from the current state each step, so it can never stall.
+  if (demoMode && !levelSolved && !overlayOpen()) {
     demoTimer += dt;
-    if (demoTimer >= 1.15) {
-      demoTimer = 0;
-      const wrong = pieces.find(p => (p.t==='M'||p.t==='S') && p.rot !== p.sol);
-      if (wrong) rotatePiece(wrong);
-    }
+    if (demoTimer >= 0.6) { demoTimer = 0; hint(); }
   }
 
-  renderer.render(scene, camera);
+  composer.render();
 }
 
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
+  fitCamera(42, 1.2);
   renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
+  bloom.resolution.set(window.innerWidth / 2, window.innerHeight / 2);
 });
 
 requestAnimationFrame(animate);
+
+// Test/inspection hook (read-only snapshot)
+window.__prism = {
+  state: () => ({ level: curLevel, moves, par: LEVELS[curLevel].par, solved: levelSolved, lit: lastTrace?.litCount, total: lastTrace?.total, demo: demoMode, beams: beamPool.filter(b => b.active).length, pool: beamPool.length }),
+  levels: () => LEVELS.map(l => ({ name: l.name, par: l.par, sol: l.sol })),
+  // screen position (CSS px) of a grid cell centre, for automated tap tests
+  project: (gx, gy, y = BEAM_Y) => { const [wx, wz] = toWorld(gx, gy); const v = new THREE.Vector3(wx, y, wz).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
+  interactive: () => pieces.map((p, i) => ROT_STATES[p.t] ? { i, t: p.t, x: p.x, y: p.y, rot: p.rot } : null).filter(Boolean),
+};
+
 const params = new URLSearchParams(location.search);
-if (params.get('demo') === '1') { demoMode = true; document.getElementById('overlay').classList.add('hidden'); }
+if (params.get('demo') === '1') startDemo();
 </script>
 </body>
 </html>
