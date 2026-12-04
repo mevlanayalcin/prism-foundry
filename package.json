@@ -1,0 +1,6 @@
+{
+  "name": "prism-foundry",
+  "private": true,
+  "type": "module",
+  "scripts": { "verify": "node tools/verify-chambers.mjs" }
+}

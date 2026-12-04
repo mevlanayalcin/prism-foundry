@@ -5,18 +5,24 @@
 <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
 <title>PRISM FOUNDRY — Additive RGB Optics Puzzle</title>
 <meta name="description" content="Mix red, green and blue laser light with mirrors, splitters, dichroic crystals and combiner prisms across 18 solver-verified chambers."/>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307090e'/%3E%3Cpath d='M4 37 27 33' stroke='%23fff' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M37 30 60 22' stroke='%23ff3b5c' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M38 34 60 34' stroke='%232ee67a' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M37 38 60 46' stroke='%233aa8ff' stroke-width='3' stroke-linecap='round'/%3E%3Cpath d='M32 11 54 51H10Z' fill='%23141824' stroke='%23d6ad60' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E"/>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-tap-highlight-color:transparent}
-html,body{width:100%;height:100%;overflow:hidden;background:#07090e;font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;color:#f3efe6}
+html,body{width:100%;height:100%;overflow:hidden;background:#07090e;font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;color:#f3efe6}
 #canvas-wrap{position:fixed;inset:0}
 canvas{display:block;width:100%;height:100%;touch-action:none}
-#hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:flex;flex-direction:column;justify-content:space-between;padding:18px 22px}
-.top-bar{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:flex;flex-direction:column;justify-content:space-between;padding:14px 18px calc(14px + env(safe-area-inset-bottom))}
+.top-bar{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .panel{background:rgba(12,15,23,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(214,173,96,.35);border-radius:12px;padding:11px 16px;box-shadow:0 12px 32px rgba(0,0,0,.5)}
 .kicker{font-size:10px;letter-spacing:2.4px;text-transform:uppercase;color:#d6ad60;font-weight:700}
+.kicker-row{display:flex;justify-content:space-between;align-items:baseline;gap:18px}
+.progress{font-size:10px;letter-spacing:1px;color:#b8b2a2;font-weight:700;white-space:nowrap}
+.progress b{color:#ffd77d}
 .title-sm{font-size:19px;font-weight:800;letter-spacing:1.2px;color:#fff8e8;margin-top:2px}
-.meta-row{display:flex;gap:16px;margin-top:6px;font-size:12px;color:#b8b2a2;flex-wrap:wrap}
+.meta-row{display:flex;gap:4px 16px;margin-top:6px;font-size:12px;color:#b8b2a2;flex-wrap:wrap}
 .meta-row b{color:#ffe4a8}
+.meta-row .flag{color:#ff9d7a;font-weight:700;letter-spacing:.6px}
+.meta-row .flag[hidden]{display:none}
 .actions{display:flex;gap:7px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end;max-width:100%}
 .btn{cursor:pointer;border:1px solid rgba(214,173,96,.4);background:rgba(20,24,36,.9);color:#f6ebd4;border-radius:9px;padding:9px 13px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;transition:background .14s,border-color .14s,transform .14s;font-family:inherit}
 .btn:hover{background:rgba(214,173,96,.22);border-color:#ffd77d;transform:translateY(-1px)}
@@ -24,13 +30,13 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .btn.gold{background:linear-gradient(135deg,#e5b75c,#b8832c);color:#140e04;border:none}
 .btn kbd{font-family:inherit;font-size:9px;opacity:.55;margin-left:4px}
 .bottom-bar{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
-.legend{display:flex;gap:12px;font-size:11px;color:#c9c1b0;align-items:center;flex-wrap:wrap;max-width:860px}
+.legend{display:flex;gap:11px;font-size:11px;color:#c9c1b0;align-items:center;white-space:nowrap;padding:9px 14px}
 .sw{display:inline-flex;align-items:center;gap:4px}
-.dot{width:16px;height:16px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:900;color:#0a0c12}
-.legend .pieces{color:#8f897a;flex-basis:100%}
-#tip{font-size:12px;color:#d9d2c0;max-width:420px;line-height:1.45}
+.dot{width:16px;height:16px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:900;color:#0a0c12;font-style:normal}
+#tip{font-size:12px;color:#d9d2c0;max-width:460px;line-height:1.45;min-height:57px;display:flex;align-items:center;margin-left:auto}
 #tip b{color:#ffd77d}
-.side{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.how{font-size:12px;line-height:1.6;color:#a9a292;text-align:left;margin:0 0 18px;padding:12px 14px;border:1px solid rgba(214,173,96,.2);border-radius:10px;background:rgba(22,26,38,.6)}
+.how .legend{flex-wrap:wrap;white-space:normal;padding:0 0 8px;justify-content:center}
 #status-toast{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.9);background:rgba(14,18,28,.94);border:1px solid #ffd77d;color:#fff6dc;padding:16px 30px;border-radius:16px;text-align:center;opacity:0;transition:all .28s;pointer-events:none;z-index:15;box-shadow:0 0 48px rgba(255,215,125,.35)}
 #status-toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #status-toast .t1{font-size:15px;font-weight:900;letter-spacing:2.4px}
@@ -59,25 +65,48 @@ h2{font-size:28px;font-weight:900;letter-spacing:3px;color:#fff6dc;margin:8px 0 
 .stat .v{font-size:24px;font-weight:900;color:#ffd77d}
 .stat .l{font-size:10px;letter-spacing:1.6px;color:#9c9584;text-transform:uppercase;margin-top:4px}
 .big-stars{font-size:38px;letter-spacing:8px;color:#ffd77d;text-shadow:0 0 22px rgba(255,215,125,.7)}
-@media (max-width:600px){
-  #hud{padding:10px 10px calc(10px + env(safe-area-inset-bottom))}
+/* Compact HUD: small windows, tablets in portrait, phones. The legend moves into the pause menu. */
+@media (max-width:900px),(max-height:520px){
+  #hud{padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
   .top-bar{gap:8px}
-  .top-bar>.panel{flex:1 1 100%;padding:8px 12px}
-  .title-sm{font-size:15px}
-  .meta-row{gap:10px;font-size:11px;margin-top:3px}
-  .actions{width:100%;justify-content:space-between;gap:5px}
-  .btn{padding:8px 7px;font-size:10.5px;letter-spacing:.4px;flex:1 1 0;min-width:0}
+  .panel{padding:7px 11px;border-radius:10px}
+  .kicker{font-size:9px;letter-spacing:1.6px}
+  .title-sm{font-size:15px;letter-spacing:.8px}
+  .meta-row{gap:2px 10px;font-size:11px;margin-top:3px}
+  .actions{gap:5px}
+  .btn{padding:8px 9px;font-size:10.5px;letter-spacing:.4px}
   .btn kbd{display:none}
-  .legend{display:none}
-  #tip{font-size:11px;max-width:100%}
-  .bottom-bar{flex-direction:column;align-items:stretch;gap:6px}
-  .side{flex-direction:row;justify-content:space-between;align-items:stretch}
-  .side .panel{padding:7px 10px}
+  #hud .legend{display:none}
+  #tip{font-size:11px;line-height:1.35;min-height:0;max-width:100%;padding:6px 10px;margin-left:0}
+}
+/* Phones in portrait: the level panel takes a full row, the buttons share the next one. */
+@media (max-width:600px){
+  .top-bar{flex-wrap:wrap}
+  .top-bar>.panel{flex:1 1 100%}
+  .actions{width:100%;justify-content:space-between}
+  .actions .btn{flex:1 1 0;min-width:0;padding:8px 4px}
   h1{font-size:30px;letter-spacing:2px}
   .card{padding:24px 16px}
   .grid-sel{grid-template-columns:repeat(3,1fr)}
   .stat .v{font-size:19px}
   .big-stars{font-size:28px}
+}
+/* Phones in landscape: dock the HUD in two side columns so the board keeps the full height. */
+@media (max-height:520px) and (orientation:landscape) and (min-width:560px){
+  #hud{display:grid;grid-template-columns:minmax(0,172px) 1fr minmax(0,88px);grid-template-rows:auto 1fr;gap:6px 8px;padding:8px max(8px,env(safe-area-inset-right)) 8px max(8px,env(safe-area-inset-left))}
+  .top-bar,.bottom-bar{display:contents}
+  .top-bar>.panel{grid-column:1;grid-row:1;align-self:start}
+  .kicker-row{flex-wrap:wrap;gap:0 10px}
+  .actions{grid-column:3;grid-row:1 / span 2;flex-direction:column;flex-wrap:nowrap;align-self:start;justify-content:flex-start;gap:5px}
+  .actions .btn{width:100%;padding:7px 4px}
+  #tip{grid-column:1;grid-row:2;align-self:end}
+  .card{padding:18px 20px}
+  h1{font-size:30px;margin:6px 0 8px}
+  h2{font-size:22px;margin:4px 0 8px}
+  .sub{font-size:12.5px;line-height:1.5;margin-bottom:12px}
+  .grid-sel{grid-template-columns:repeat(9,1fr);gap:6px;margin:8px 0 12px}
+  .tile{padding:6px 2px}
+  .stats{margin:8px 0 12px}
 }
 </style>
 </head>
@@ -86,27 +115,31 @@ h2{font-size:28px;font-weight:900;letter-spacing:3px;color:#fff6dc;margin:8px 0 
 <div id="status-toast"><div class="t1" id="toast-t1">CHAMBER ALIGNED</div><div class="stars" id="toast-stars">★★★</div><div class="t2" id="toast-t2"></div></div>
 
 <div id="hud">
-  <div class="top-bar">
-    <div class="panel">
-      <div class="kicker" id="lvl-kicker">CHAMBER 01 / 18</div>
+  <div class="top-bar" id="top-bar">
+    <div class="panel" id="lvl-panel">
+      <div class="kicker-row">
+        <div class="kicker" id="lvl-kicker">CHAMBER 01 / 18</div>
+        <div class="progress"><span id="progress-label">SOLVED</span> <b id="solved-val">0 / 18</b> · ★ <b id="stars-val">0 / 54</b></div>
+      </div>
       <div class="title-sm" id="lvl-name">FIRST REFLECTION</div>
       <div class="meta-row">
         <span>MOVES <b id="moves-val">0</b></span>
         <span>PAR <b id="par-val">2</b></span>
         <span>LOCKS <b id="rec-val">0 / 1</b></span>
         <span>BEST <b id="best-val">—</b></span>
+        <span class="flag" id="hint-flag" hidden>HINT USED · MAX ★★</span>
       </div>
     </div>
-    <div class="actions">
+    <div class="actions" id="actions">
       <button class="btn" id="btn-menu" title="Pause / Menu (Esc)">☰<kbd>Esc</kbd></button>
       <button class="btn" id="btn-levels" title="Chamber select (L)">Levels</button>
       <button class="btn" id="btn-undo" title="Undo (Z)">Undo<kbd>Z</kbd></button>
       <button class="btn" id="btn-reset" title="Reset chamber (R)">Reset<kbd>R</kbd></button>
-      <button class="btn" id="btn-hint" title="Hint: one optimal move (H)">Hint<kbd>H</kbd></button>
+      <button class="btn" id="btn-hint" title="Hint (H): plays one optimal move, costs +2 moves and caps this chamber at ★★">Hint<kbd>H</kbd></button>
       <button class="btn gold" id="btn-next" title="Next chamber (N)">Next ▶</button>
     </div>
   </div>
-  <div class="bottom-bar">
+  <div class="bottom-bar" id="bottom-bar">
     <div class="panel legend" id="legend">
       <span class="sw"><i class="dot" style="background:#ff3b5c">R</i>Red</span>
       <span class="sw"><i class="dot" style="background:#2ee67a">G</i>Green</span>
@@ -115,12 +148,8 @@ h2{font-size:28px;font-weight:900;letter-spacing:3px;color:#fff6dc;margin:8px 0 
       <span class="sw"><i class="dot" style="background:#ff47e8">M</i>R+B</span>
       <span class="sw"><i class="dot" style="background:#26f7ff">C</i>G+B</span>
       <span class="sw"><i class="dot" style="background:#fff">W</i>R+G+B</span>
-      <span class="pieces">Click: mirrors &amp; splitters flip 90° · dichroics pass their tagged primary, reflect the rest · combiners add every beam and turn their output 90° · filters are fixed and subtract colour · receptor pips show incoming light (filled) vs. target (ring)</span>
     </div>
-    <div class="side">
-      <div class="panel" id="tip"></div>
-      <div class="panel" style="font-size:11px;color:#b8b2a2;white-space:nowrap">SOLVED <b id="solved-val" style="color:#ffd77d">0 / 18</b> · ★ <b id="stars-val" style="color:#ffd77d">0 / 54</b></div>
-    </div>
+    <div class="panel" id="tip"></div>
   </div>
 </div>
 
@@ -128,7 +157,7 @@ h2{font-size:28px;font-weight:900;letter-spacing:3px;color:#fff6dc;margin:8px 0 
   <div class="card">
     <div class="kicker">CHROMA AWARDS SEASON 2 · PUZZLE &amp; STRATEGY</div>
     <h1>PRISM FOUNDRY</h1>
-    <p class="sub">Light adds up. Flip brass mirrors 90°, angle quartz splitters and dichroic crystals, and aim combiner prisms to fuse red, green and blue lasers into yellow, magenta, cyan and white. Fixed filters carve colour back out. Lock every spectral receptor across 18 solver-verified chambers, under par for three stars.</p>
+    <p class="sub">Light adds up. Flip brass mirrors 90°, angle quartz splitters and dichroic crystals, and aim combiner prisms to fuse red, green and blue lasers into yellow, magenta, cyan and white. Fixed filters carve colour back out. Lock every spectral receptor across 18 solver-verified chambers. Some pieces are already right and some are traps, so think before you click. Solve at par, without hints, for three stars.</p>
     <div class="mix-row">
       <span style="color:#ffd93b">R + G = Y</span><span style="color:#ff47e8">R + B = M</span><span style="color:#26f7ff">G + B = C</span><span style="color:#fff">R + G + B = W</span>
     </div>
@@ -154,7 +183,19 @@ h2{font-size:28px;font-weight:900;letter-spacing:3px;color:#fff6dc;margin:8px 0 
   <div class="card">
     <div class="kicker">PAUSED</div>
     <h2>FOUNDRY MENU</h2>
-    <p class="sub" style="margin-bottom:16px">Z undo · R reset · H hint · N next · L chambers · M mute · Esc resume</p>
+    <p class="sub" style="margin-bottom:12px">Z undo · R reset · H hint (+2 moves, max ★★) · N next · L chambers · M mute · Esc resume</p>
+    <div class="how">
+      <div class="legend">
+        <span class="sw"><i class="dot" style="background:#ff3b5c">R</i>Red</span>
+        <span class="sw"><i class="dot" style="background:#2ee67a">G</i>Green</span>
+        <span class="sw"><i class="dot" style="background:#3aa8ff">B</i>Blue</span>
+        <span class="sw"><i class="dot" style="background:#ffd93b">Y</i>R+G</span>
+        <span class="sw"><i class="dot" style="background:#ff47e8">M</i>R+B</span>
+        <span class="sw"><i class="dot" style="background:#26f7ff">C</i>G+B</span>
+        <span class="sw"><i class="dot" style="background:#fff">W</i>R+G+B</span>
+      </div>
+      Mirrors and splitters flip 90° per click. Dichroics pass their tagged primary and reflect the rest. Combiners add every beam and turn their output 90° per click. Filters are fixed and subtract colour. Lock pips show the light arriving (filled) against the light wanted (ring).
+    </div>
     <div class="cta-row">
       <button class="btn gold" id="pause-resume">Resume</button>
       <button class="btn" id="pause-levels">Chamber Select</button>
@@ -167,17 +208,17 @@ h2{font-size:28px;font-weight:900;letter-spacing:3px;color:#fff6dc;margin:8px 0 
 
 <div id="victory" class="overlay hidden">
   <div class="card">
-    <div class="kicker">ALL 18 CHAMBERS ALIGNED</div>
-    <h1>FOUNDRY COMPLETE</h1>
+    <div class="kicker" id="vic-kicker"></div>
+    <h1 id="vic-title"></h1>
     <div class="big-stars" id="vic-stars">★★★</div>
     <div class="stats">
-      <div class="stat"><div class="v" id="vic-moves">0</div><div class="l">Total moves</div></div>
-      <div class="stat"><div class="v" id="vic-par">0</div><div class="l">Total par</div></div>
+      <div class="stat"><div class="v" id="vic-solved">0 / 18</div><div class="l">Chambers aligned</div></div>
+      <div class="stat"><div class="v" id="vic-moves">0</div><div class="l" id="vic-moves-label">Moves</div></div>
       <div class="stat"><div class="v" id="vic-starcount">0 / 54</div><div class="l">Stars earned</div></div>
     </div>
-    <p class="sub" id="vic-note">White light forged. The foundry sings.</p>
+    <p class="sub" id="vic-note"></p>
     <div class="cta-row">
-      <button class="btn gold" id="vic-replay">Replay from Chamber 1</button>
+      <button class="btn gold" id="vic-action"></button>
       <button class="btn" id="vic-levels">Chamber Select</button>
     </div>
   </div>
@@ -189,34 +230,22 @@ import { EffectComposer } from './vendor/addons/postprocessing/EffectComposer.js
 import { RenderPass } from './vendor/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from './vendor/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from './vendor/addons/postprocessing/OutputPass.js';
-import { LEVELS, COLORS, DIRS, ROT_STATES, traceLight, solveLevel, starsFor, hintMove, distanceTable } from './optics.js';
+import { LEVELS, COLORS, DIRS, ROT_STATES } from './optics.js';
+import { Foundry, SAVE_KEY, fitBoard, CELL, BEAM_Y, CAMERA, HIT } from './game.js';
 
-// ---------------------------------------------------------------------------
-// Load-time verification: compute shortest solution + exact par for all chambers.
-// ---------------------------------------------------------------------------
-const verifyT0 = performance.now();
-LEVELS.forEach((lv, i) => {
-  const ok = solveLevel(lv);
-  console.assert(ok, 'unsolvable chamber ' + (i + 1) + ' ' + lv.name);
-  console.assert(lv.par >= 2, 'trivial chamber ' + (i + 1));
-});
-console.info(`[PRISM FOUNDRY] ${LEVELS.filter(l => l.sol).length}/${LEVELS.length} chambers BFS-verified in ${(performance.now() - verifyT0).toFixed(1)} ms`);
-const TOTAL_PAR = LEVELS.reduce((a, l) => a + l.par, 0);
-
-// ---------------------------------------------------------------------------
-// Persistence
-// ---------------------------------------------------------------------------
-const SAVE_KEY = 'prismFoundry.v2';
-let save = { best: {}, muted: false };
-try { save = Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { /* private mode */ }
-const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* ignore */ } };
-const runBest = {}; // this session (used by demo mode, which never writes records)
+// Chamber pars are precomputed in optics.js and the hint table is built on the
+// first Hint, so nothing is solved while the page loads.
+const $ = id => document.getElementById(id);
+function safeStorage() { try { const st = window.localStorage; st.getItem(SAVE_KEY); return st; } catch (e) { return null; } }
+const game = new Foundry(safeStorage());
 
 // ---------------------------------------------------------------------------
 // Web Audio: crystalline chord that gains one note per locked receptor
 // ---------------------------------------------------------------------------
+// C major ladder: each locked receptor adds a higher note to the chord.
+const CHORD_NOTES = [523.25, 659.25, 783.99, 987.77, 1174.66, 1318.51, 1567.98];
 class GlassAudio {
-  constructor() { this.ctx = null; this.muted = !!save.muted; }
+  constructor() { this.ctx = null; this.muted = !!game.save.muted; }
   init() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -248,10 +277,8 @@ class GlassAudio {
   }
   click() { this.chime(330, 0.14, 0.12, 0, 'triangle'); this.chime(990, 0.08, 0.04); }
   undo() { this.chime(262, 0.12, 0.1, 0, 'triangle'); }
-  // C major pentatonic ladder: each locked receptor adds a higher note to the chord.
-  static NOTES = [523.25, 659.25, 783.99, 987.77, 1174.66, 1318.51, 1567.98];
   ignite(lockedCount, delay = 0) {
-    const n = GlassAudio.NOTES;
+    const n = CHORD_NOTES;
     for (let k = 0; k < lockedCount - 1 && k < n.length; k++) this.chime(n[k], 1.1, 0.05, delay + k * 0.012);
     const top = n[Math.min(lockedCount - 1, n.length - 1)];
     this.chime(top, 1.3, 0.2, delay); this.chime(top * 2, 0.7, 0.05, delay + 0.01);
@@ -278,17 +305,30 @@ scene.background = new THREE.Color(0x07090e);
 scene.fog = new THREE.FogExp2(0x07090e, 0.02);
 
 const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 140);
-const CAM_BASE = new THREE.Vector3(0, 14.5, 11.5);
-camera.position.copy(CAM_BASE);
+camera.position.set(CAMERA.pos[0], CAMERA.pos[1], CAMERA.pos[2]);
 
-function fitCamera(baseFov, minAspect) {
-  const a = window.innerWidth / window.innerHeight;
-  camera.aspect = a;
-  camera.fov = a >= minAspect ? baseFov
-    : 2 * Math.atan(Math.tan(baseFov * Math.PI / 360) * minAspect / a) * 180 / Math.PI;
+// Frames the board in the area the HUD leaves free, so no panel ever covers a piece.
+// Normal layout: bars above and below. Phone landscape: columns left and right.
+const sideDock = window.matchMedia('(max-height:520px) and (orientation:landscape) and (min-width:560px)');
+function applyFit() {
+  const W = window.innerWidth, H = window.innerHeight;
+  const rect = id => $(id).getBoundingClientRect();
+  const shown = r => r.width > 0 && r.height > 0;
+  const panel = rect('lvl-panel'), actions = rect('actions'), tip = rect('tip'), legend = rect('legend');
+  let insets;
+  if (sideDock.matches) {
+    insets = { left: Math.max(panel.right, shown(tip) ? tip.right : 0), right: W - actions.left };
+  } else {
+    const bottoms = [tip, legend].filter(shown).map(r => r.top);
+    insets = { top: Math.max(panel.bottom, actions.bottom), bottom: bottoms.length ? H - Math.min(...bottoms) : 0 };
+  }
+  const fit = fitBoard({ width: W, height: H, ...insets });
+  camera.aspect = W / H;
+  camera.fov = fit.fov;
+  camera.setViewOffset(W, H, fit.offsetX, fit.offsetY, W, H);
   camera.updateProjectionMatrix();
 }
-fitCamera(42, 1.2);
+if (sideDock.addEventListener) sideDock.addEventListener('change', () => applyFit());
 
 const composer = new EffectComposer(renderer);
 composer.setPixelRatio(Math.min(DPR, 1.5));
@@ -305,8 +345,6 @@ const coolRim = new THREE.DirectionalLight(0x6ad8ff, 1.1); coolRim.position.set(
 // ---------------------------------------------------------------------------
 // Static foundry board (built once)
 // ---------------------------------------------------------------------------
-const CELL = 1.6;
-const BEAM_Y = 0.58;
 const toWorld = (gx, gy) => [(gx - 3) * CELL, (gy - 3) * CELL];
 
 const slab = new THREE.Mesh(new THREE.BoxGeometry(7 * CELL + 1.2, 0.7, 7 * CELL + 1.2),
@@ -353,7 +391,7 @@ const G = {
   filterDisc: new THREE.CylinderGeometry(0.42, 0.42, 0.08, 20),
   block: new THREE.BoxGeometry(1.15, 1.15, 1.15),
   blockCap: new THREE.BoxGeometry(1.22, 0.1, 1.22),
-  hit: new THREE.CylinderGeometry(0.78, 0.78, 1.3, 8),
+  hit: new THREE.CylinderGeometry(HIT.radius, HIT.radius, HIT.height, 12),
   hover: new THREE.RingGeometry(0.66, 0.78, 32),
   beam: new THREE.CylinderGeometry(1, 1, 1, 12, 1, true),
 };
@@ -408,12 +446,24 @@ function tagDisc(g, mask, sub) {
   g.fillText(c.tag, 64, 52);
   if (sub) { g.font = '800 18px system-ui,sans-serif'; g.fillStyle = '#f3efe6'; g.fillText(sub, 64, 104); }
 }
+// Rounded rectangle path. CanvasRenderingContext2D.roundRect is missing in
+// Safari before 16 and Firefox before 112, so build it from arcTo.
+function roundRectPath(g, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
 const tagSprite = (mask, sub = '') => labelTexture('tag' + mask + sub, g => tagDisc(g, mask, sub));
 // Receptor HUD sprite: target letter + three pips (R,G,B). Ring = needed, fill = arriving.
 const receptorSprite = (want, got) => labelTexture('rec' + want + ':' + got, g => {
   const c = COLORS[want], lit = want === got;
   g.clearRect(0, 0, SPRITE_PX, SPRITE_PX);
-  g.beginPath(); g.roundRect(14, 6, 100, 112, 18); g.fillStyle = lit ? 'rgba(20,22,14,0.92)' : 'rgba(8,10,16,0.88)'; g.fill();
+  roundRectPath(g, 14, 6, 100, 112, 18); g.fillStyle = lit ? 'rgba(20,22,14,0.92)' : 'rgba(8,10,16,0.88)'; g.fill();
   g.lineWidth = lit ? 7 : 4; g.strokeStyle = lit ? '#ffffff' : c.css; g.stroke();
   g.fillStyle = c.css; g.font = '900 46px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(lit ? c.tag + '✓' : c.tag, 64, 42);
@@ -449,7 +499,8 @@ pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
 pGeo.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
 const pMat = new THREE.PointsMaterial({ size: 0.16, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
 const particles = new THREE.Points(pGeo, pMat); particles.frustumCulled = false; scene.add(particles);
-for (let i = 0; i < MAX_P; i++) pPos[i * 3 + 1] = -50;
+const PARKED_Y = -9999; // beyond the far plane, so idle particles are never drawn
+for (let i = 0; i < MAX_P; i++) pPos[i * 3 + 1] = PARKED_Y;
 let pHead = 0;
 function burst(wx, wy, wz, mask, n = 46, speed = 4.2) {
   const col = new THREE.Color(COLORS[mask].hex).multiplyScalar(2);
@@ -463,20 +514,16 @@ function burst(wx, wy, wz, mask, n = 46, speed = 4.2) {
 }
 
 // ---------------------------------------------------------------------------
-// Game state
+// Game state. Rules live in game.js (Foundry); this file only draws them.
 // ---------------------------------------------------------------------------
 const levelGroup = new THREE.Group(); scene.add(levelGroup);
-let curLevel = 0, pieces = [], clickables = [], moves = 0, history = [];
-let levelSolved = false, demoMode = false, demoTimer = 0, time = 0, nowMs = 0;
-let prevSegs = new Map(), lastTrace = null, advanceTimer = null, toastTimer = null;
+let pieces = [], clickables = [];
+let celebrated = false, demoTimer = 0, time = 0, nowMs = 0;
+let prevSegs = new Map(), advanceTimer = null, toastTimer = null;
 const levelDisposables = [];
-const $ = id => document.getElementById(id);
 const overlayOpen = () => ['overlay', 'levels', 'pause', 'victory'].some(id => !$(id).classList.contains('hidden'));
-
-function bestFor(i) { return demoMode ? runBest[i] : (save.best[i] || runBest[i]); }
-function starTotal() { let s = 0; for (let i = 0; i < LEVELS.length; i++) { const b = bestFor(i); if (b) s += b.stars; } return s; }
-function solvedCount() { let s = 0; for (let i = 0; i < LEVELS.length; i++) if (bestFor(i)) s++; return s; }
 const starStr = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+const pad2 = n => String(n).padStart(2, '0');
 
 function plateAngle(p) { return p.rot === 0 ? Math.PI / 4 : -Math.PI / 4; }      // '/' or '\'
 function dirAngle(d) { const [dx, dz] = DIRS[d]; return Math.atan2(-dz, dx); }
@@ -486,17 +533,19 @@ function clearLevel() {
   levelDisposables.splice(0).forEach(m => m.dispose());
 }
 
-function loadLevel(idx) {
+function loadLevel(idx) { game.load(idx); buildLevel(); }
+
+// Builds the 3D chamber for whatever the Foundry currently has loaded.
+function buildLevel() {
   clearTimeout(advanceTimer); clearTimeout(toastTimer);
   $('status-toast').classList.remove('show');
-  curLevel = (idx + LEVELS.length) % LEVELS.length;
-  const lv = LEVELS[curLevel];
-  moves = 0; history = []; levelSolved = false; prevSegs = new Map();
+  const lv = LEVELS[game.level];
+  celebrated = false; prevSegs = new Map(); hovered = null; demoTimer = 0;
   pLife.fill(0); pCol.fill(0);
+  for (let i = 0; i < MAX_P; i++) pPos[i * 3 + 1] = PARKED_Y;
   clearLevel();
-  pieces = lv.pieces.map(p => ({ ...p }));
+  pieces = game.pieces;
   clickables = [];
-  const solvedTrace = traceLight(lv.pieces.map(q => ({ ...q, rot: q.sol ?? q.rot })));
 
   for (const p of pieces) {
     const [wx, wz] = toWorld(p.x, p.y);
@@ -538,16 +587,15 @@ function loadLevel(idx) {
       g.add(pivot); p.pivot = pivot;
       p.angle = p.t === 'C' ? dirAngle(p.rot) : plateAngle(p);
       p.targetAngle = p.angle; pivot.rotation.y = p.angle;
-      const hit = new THREE.Mesh(G.hit, MAT.hit); hit.position.y = 0.6; hit.userData.piece = p; g.add(hit);
+      const hit = new THREE.Mesh(G.hit, MAT.hit); hit.position.y = HIT.y; hit.userData.piece = p; g.add(hit);
       const hover = new THREE.Mesh(G.hover, MAT.hover.clone()); hover.position.y = 0.03; g.add(hover);
       levelDisposables.push(hover.material);
       p.hover = hover; p.flash = 0;
       clickables.push(hit);
     } else if (p.t === 'F') {
-      // Face the filter across the beam axis it carries in the solved circuit.
+      // The ring faces across the beam it filters (p.h: that beam runs east-west).
       const holder = new THREE.Group(); holder.position.y = BEAM_Y; g.add(holder);
-      const seg = solvedTrace.segments.find(s => s.hit === pieces.indexOf(p) && s.mask);
-      if (seg && (seg.d === 1 || seg.d === 3)) holder.rotation.y = Math.PI / 2;
+      if (p.h) holder.rotation.y = Math.PI / 2;
       const ring = new THREE.Mesh(G.filterRing, MAT.brass); holder.add(ring);
       const disc = new THREE.Mesh(G.filterDisc, filterMat(p.c)); disc.rotation.x = Math.PI / 2; holder.add(disc);
       const tag = new THREE.Sprite(tagSprite(p.c, 'FILTER')); tag.scale.setScalar(0.62); tag.position.set(0, 1.4, 0); g.add(tag);
@@ -557,9 +605,9 @@ function loadLevel(idx) {
     }
     p.group = g; levelGroup.add(g);
   }
-  distanceTable(lv); // pre-build exact hint table for this chamber
-  $('tip').innerHTML = `<b>${String(curLevel + 1).padStart(2, '0')}</b> · ${lv.tip}`;
+  $('tip').innerHTML = `<span><b>${pad2(game.level + 1)}</b> · ${lv.tip}</span>`;
   updateHUD();
+  applyFit();
   retrace(false);
 }
 
@@ -575,12 +623,11 @@ function setPieceAngle(p, instant) {
 }
 
 // ---------------------------------------------------------------------------
-// Trace + render beams (with 90 ms per-segment travel animation)
+// Draw the current trace (with 90 ms per-segment travel animation)
 // ---------------------------------------------------------------------------
 const SEG_MS = 90;
 function retrace(fromMove) {
-  const res = traceLight(pieces);
-  lastTrace = res;
+  const res = game.trace;
   const segs = res.segments.filter(s => s.mask);
   let minNew = Infinity;
   for (const s of segs) { const k = s.x0 + ',' + s.y0 + ',' + s.d; if (prevSegs.get(k) !== s.mask) minNew = Math.min(minNew, s.depth); }
@@ -622,99 +669,90 @@ function retrace(fromMove) {
     if (r.lit && !wasLit && fromMove) { p.igniteAt = arrive; newlyLocked++; }
   }
   if (fromMove && newlyLocked) {
-    const lockedNow = res.litCount;
     const firstArrive = Math.min(...res.receptors.filter(r => pieces[r.i].igniteAt).map(r => pieces[r.i].igniteAt));
-    audio.ignite(lockedNow, Math.max(0, (firstArrive - nowMs) / 1000));
+    audio.ignite(res.litCount, Math.max(0, (firstArrive - nowMs) / 1000));
   }
   $('rec-val').textContent = `${res.litCount} / ${res.total}`;
 
-  if (res.solved && !levelSolved && fromMove) {
-    levelSolved = true;
+  if (fromMove && game.solved && !celebrated) {
+    celebrated = true;
     onSolved(Math.max(0, ...segs.map(s => s.readyAt)) - nowMs);
   }
 }
 
 function onSolved(delayMs) {
-  const lv = LEVELS[curLevel];
-  const stars = starsFor(moves, lv.par);
-  const rec = { moves, stars };
-  const better = (a, b) => !a || b.stars > a.stars || (b.stars === a.stars && b.moves < a.moves);
-  if (better(runBest[curLevel], rec)) runBest[curLevel] = rec;
-  if (!demoMode && better(save.best[curLevel], rec)) { save.best[curLevel] = rec; persist(); }
+  const sv = game.lastSolve;
   toastTimer = setTimeout(() => {
     audio.win();
-    $('toast-t1').textContent = `CHAMBER ${String(curLevel + 1).padStart(2, '0')} ALIGNED`;
-    $('toast-stars').textContent = starStr(stars);
-    $('toast-t2').textContent = `${moves} moves · par ${lv.par}`;
+    $('toast-t1').textContent = `CHAMBER ${pad2(sv.level + 1)} ALIGNED`;
+    $('toast-stars').textContent = starStr(sv.stars);
+    $('toast-t2').textContent = `${sv.moves} moves · par ${sv.par}${sv.hinted ? ' · hint used: max ★★' : ''}`;
     $('status-toast').classList.add('show');
     updateHUD();
   }, delayMs + 120);
-  const last = curLevel === LEVELS.length - 1;
   advanceTimer = setTimeout(() => {
     $('status-toast').classList.remove('show');
-    if (last) showVictory(); else loadLevel(curLevel + 1);
-  }, delayMs + (demoMode ? 1500 : 2300));
+    if (sv.next === 'ending') showEnding(); else loadLevel(sv.level + 1);
+  }, delayMs + (game.demo ? 1500 : 2300));
 }
 
-function showVictory() {
-  let totalMoves = 0, totalStars = 0, solved = 0;
-  for (let i = 0; i < LEVELS.length; i++) { const b = runBest[i] || bestFor(i); if (b) { totalMoves += b.moves; totalStars += b.stars; solved++; } }
-  $('vic-moves').textContent = totalMoves;
-  $('vic-par').textContent = TOTAL_PAR;
-  $('vic-starcount').textContent = `${totalStars} / ${LEVELS.length * 3}`;
-  const avg = solved ? totalStars / solved : 0;
-  $('vic-stars').textContent = starStr(Math.max(1, Math.round(avg)));
-  $('vic-note').textContent = solved < LEVELS.length
-    ? `${solved} / ${LEVELS.length} chambers forged. Return to any unlit chamber from Chamber Select.`
-    : (totalMoves <= TOTAL_PAR ? 'Perfect foundry: every chamber at par. White light forged.' : `White light forged. ${totalMoves - TOTAL_PAR} moves over par: chase three stars everywhere.`);
-  audio.finale();
-  for (let k = 0; k < 6; k++) setTimeout(() => burst((Math.random() - 0.5) * 8, 1, (Math.random() - 0.5) * 8, [1, 2, 4, 3, 5, 6][k], 70, 6), k * 160);
+// The end screen says "complete" only when all 18 chambers are solved by the player.
+let endingKind = 'complete', endingNext = 0;
+function showEnding() {
+  const e = game.ending();
+  endingKind = e.kind; endingNext = e.nextLevel ?? 0;
+  $('vic-kicker').textContent = e.kicker;
+  $('vic-title').textContent = e.title;
+  $('vic-stars').textContent = starStr(e.avgStars);
+  $('vic-solved').textContent = `${e.solved} / ${e.total}`;
+  $('vic-moves').textContent = String(e.moves);
+  $('vic-moves-label').textContent = e.kind === 'complete' || e.kind === 'demo' ? `Moves · par ${e.par}` : 'Moves so far';
+  $('vic-starcount').textContent = `${e.stars} / ${e.maxStars}`;
+  $('vic-note').textContent = e.note;
+  $('vic-action').textContent = e.button;
+  if (e.kind === 'partial') audio.win(); else audio.finale();
+  if (e.kind !== 'partial') for (let k = 0; k < 6; k++) setTimeout(() => burst((Math.random() - 0.5) * 8, 1, (Math.random() - 0.5) * 8, [1, 2, 4, 3, 5, 6][k], 70, 6), k * 160);
   openOverlay('victory');
 }
 
 function updateHUD() {
-  const lv = LEVELS[curLevel];
-  $('lvl-kicker').textContent = `CHAMBER ${String(curLevel + 1).padStart(2, '0')} / ${LEVELS.length}`;
+  const lv = LEVELS[game.level];
+  $('lvl-kicker').textContent = `${game.demo ? 'AUTO-SOLVER · ' : ''}CHAMBER ${pad2(game.level + 1)} / ${LEVELS.length}`;
   $('lvl-name').textContent = lv.name;
-  $('moves-val').textContent = String(moves);
+  $('moves-val').textContent = String(game.moves);
   $('par-val').textContent = String(lv.par);
-  const b = bestFor(curLevel);
+  const b = game.bestFor(game.level);
   $('best-val').textContent = b ? `${b.moves} ${'★'.repeat(b.stars)}` : '—';
-  $('solved-val').textContent = `${solvedCount()} / ${LEVELS.length}`;
-  $('stars-val').textContent = `${starTotal()} / ${LEVELS.length * 3}`;
+  $('hint-flag').hidden = !game.hinted;
+  $('progress-label').textContent = game.demo ? 'DEMO' : 'SOLVED';
+  $('solved-val').textContent = `${game.solvedCount()} / ${LEVELS.length}`;
+  $('stars-val').textContent = `${game.starTotal()} / ${LEVELS.length * 3}`;
 }
 
 // ---------------------------------------------------------------------------
 // Moves, undo, hint
 // ---------------------------------------------------------------------------
-function rotatePiece(p, opts = {}) {
-  if (levelSolved) return;
+function afterMove(r, flash) {
   audio.init();
-  p.rot = (p.rot + 1) % ROT_STATES[p.t];
-  setPieceAngle(p);
-  history.push(pieces.indexOf(p));
-  moves++;
-  p.flash = opts.hint ? 1.4 : 0.6;
+  setPieceAngle(r.piece);
+  r.piece.flash = flash;
   audio.click();
   updateHUD();
   retrace(true);
 }
+function clickPiece(p) { const r = game.rotate(pieces.indexOf(p)); if (r) afterMove(r, 0.6); }
 function undo() {
-  if (levelSolved || !history.length) return;
-  const p = pieces[history.pop()];
-  p.rot = (p.rot - 1 + ROT_STATES[p.t]) % ROT_STATES[p.t];
-  setPieceAngle(p);
-  moves = Math.max(0, moves - 1);
-  p.flash = 0.5;
+  const r = game.undo();
+  if (!r) return;
+  setPieceAngle(r.piece);
+  r.piece.flash = 0.5;
   audio.init(); audio.undo();
   updateHUD(); retrace(false);
 }
-function resetLevel() { if (!levelSolved) loadLevel(curLevel); }
-function hint() {
-  if (levelSolved) return;
-  const i = hintMove(LEVELS[curLevel], pieces); // optimal move from the CURRENT state: never dead-ends
-  if (i >= 0) rotatePiece(pieces[i], { hint: true });
-}
+function resetLevel() { if (game.reset()) buildLevel(); }
+// Hint plays an optimal move from the CURRENT state (never dead-ends). The Foundry
+// charges the player +2 moves for it and caps the chamber at two stars.
+function hint() { const r = game.hint(); if (r) afterMove(r, 1.4); }
 
 // ---------------------------------------------------------------------------
 // Input
@@ -731,14 +769,14 @@ function pick(e) {
   return hits.length ? hits[0].object.userData.piece : null;
 }
 renderer.domElement.addEventListener('pointerdown', e => {
-  if (overlayOpen() || levelSolved || demoMode) return;
+  if (overlayOpen() || game.solved || game.demo) return;
   const p = pick(e);
-  if (p) rotatePiece(p);
+  if (p) clickPiece(p);
 });
 renderer.domElement.addEventListener('pointermove', e => {
   if (e.pointerType !== 'mouse') return;
-  hovered = overlayOpen() ? null : pick(e);
-  renderer.domElement.style.cursor = hovered && !levelSolved ? 'pointer' : 'default';
+  hovered = overlayOpen() || game.demo ? null : pick(e);
+  renderer.domElement.style.cursor = hovered && !game.solved ? 'pointer' : 'default';
 });
 
 function openOverlay(id) {
@@ -752,41 +790,48 @@ function closeOverlays() { ['overlay', 'levels', 'pause', 'victory'].forEach(o =
 function buildLevelGrid() {
   const el = $('grid-sel'); el.innerHTML = '';
   LEVELS.forEach((lv, i) => {
-    const b = bestFor(i);
+    const b = game.bestFor(i);
     const t = document.createElement('button');
-    t.className = 'tile' + (i === curLevel ? ' cur' : '');
+    t.className = 'tile' + (i === game.level ? ' cur' : '');
     t.title = lv.name;
-    t.innerHTML = `<div class="n">${String(i + 1).padStart(2, '0')}</div><div class="s">${b ? '★'.repeat(b.stars) + '<i>' + '★'.repeat(3 - b.stars) + '</i>' : '<i>★★★</i>'}</div><div class="p">${b ? b.moves + ' / ' : ''}PAR ${lv.par}</div>`;
+    t.innerHTML = `<div class="n">${pad2(i + 1)}</div><div class="s">${b ? '★'.repeat(b.stars) + '<i>' + '★'.repeat(3 - b.stars) + '</i>' : '<i>★★★</i>'}</div><div class="p">${b ? b.moves + ' / ' : ''}PAR ${lv.par}</div>`;
     t.onclick = () => { audio.init(); stopDemo(); closeOverlays(); loadLevel(i); };
     el.appendChild(t);
   });
 }
-function stopDemo() { demoMode = false; }
+// Leaving the demo discards everything the Auto-Solver did and restores the
+// player's own chamber, records and star count.
+function stopDemo() { if (game.stopDemo()) buildLevel(); }
 function startPlay() { audio.init(); stopDemo(); closeOverlays(); }
-function startDemo() { audio.init(); demoMode = true; demoTimer = 0; closeOverlays(); loadLevel(0); }
+function startDemo() { audio.init(); game.startDemo(); closeOverlays(); buildLevel(); }
+const blurBtn = () => document.activeElement?.blur();
 
 $('btn-menu').onclick = () => openOverlay('pause');
 $('btn-levels').onclick = () => openOverlay('levels');
-$('btn-undo').onclick = () => { undo(); document.activeElement?.blur(); };
-$('btn-reset').onclick = () => { resetLevel(); document.activeElement?.blur(); };
-$('btn-hint').onclick = () => { hint(); document.activeElement?.blur(); };
-$('btn-next').onclick = () => { audio.init(); if (curLevel === LEVELS.length - 1 && levelSolved) return; loadLevel(curLevel + 1); document.activeElement?.blur(); };
+$('btn-undo').onclick = () => { if (!game.demo) undo(); blurBtn(); };
+$('btn-reset').onclick = () => { if (!game.demo) resetLevel(); blurBtn(); };
+$('btn-hint').onclick = () => { if (!game.demo) hint(); blurBtn(); };
+$('btn-next').onclick = () => { audio.init(); if (game.level === LEVELS.length - 1 && game.solved) return; loadLevel(game.level + 1); blurBtn(); };
 $('start-play').onclick = startPlay;
-$('start-levels').onclick = () => { audio.init(); $('overlay').classList.add('hidden'); openOverlay('levels'); };
+$('start-levels').onclick = () => { audio.init(); stopDemo(); $('overlay').classList.add('hidden'); openOverlay('levels'); };
 $('start-demo').onclick = startDemo;
 $('levels-close').onclick = () => { closeOverlays(); };
 $('pause-resume').onclick = () => closeOverlays();
 $('pause-levels').onclick = () => openOverlay('levels');
-$('pause-reset').onclick = () => { closeOverlays(); loadLevel(curLevel); };
+$('pause-reset').onclick = () => { closeOverlays(); if (game.demo) startDemo(); else loadLevel(game.level); };
 $('pause-title').onclick = () => { closeOverlays(); stopDemo(); $('overlay').classList.remove('hidden'); };
 const soundBtn = () => { $('pause-sound').textContent = 'Sound: ' + (audio.muted ? 'Off' : 'On'); };
-$('pause-sound').onclick = () => { audio.init(); audio.setMuted(!audio.muted); save.muted = audio.muted; persist(); soundBtn(); };
+$('pause-sound').onclick = () => { audio.init(); audio.setMuted(!audio.muted); game.save.muted = audio.muted; game.persist(); soundBtn(); };
 soundBtn();
-$('vic-replay').onclick = () => { closeOverlays(); stopDemo(); for (const k in runBest) delete runBest[k]; loadLevel(0); };
+$('vic-action').onclick = () => {
+  closeOverlays();
+  if (endingKind === 'demo') stopDemo();
+  else loadLevel(endingKind === 'partial' ? endingNext : 0);
+};
 $('vic-levels').onclick = () => { stopDemo(); openOverlay('levels'); };
 
 window.addEventListener('keydown', e => {
-  if (e.repeat) return;
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
   if (e.key === 'Escape') {
     e.preventDefault();
@@ -795,26 +840,27 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (overlayOpen()) return;
-  if (k === 'z') { e.preventDefault(); undo(); }
+  if (k === 'l') openOverlay('levels');
+  else if (k === 'm') $('pause-sound').onclick();
+  else if (k === 'n') $('btn-next').onclick();
+  else if (game.demo) return; // the Auto-Solver owns the board
+  else if (k === 'z') { e.preventDefault(); undo(); }
   else if (k === 'r') resetLevel();
   else if (k === 'h') hint();
-  else if (k === 'n') $('btn-next').onclick();
-  else if (k === 'l') openOverlay('levels');
-  else if (k === 'm') $('pause-sound').onclick();
 });
 
 // ---------------------------------------------------------------------------
 // Frame loop
 // ---------------------------------------------------------------------------
-loadLevel(0);
+buildLevel();
 let lastT = performance.now();
 function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min(0.05, (now - lastT) / 1000);
   lastT = now; nowMs = now; time += dt;
 
-  camera.position.set(CAM_BASE.x + Math.sin(time * 0.22) * 0.7, CAM_BASE.y, CAM_BASE.z);
-  camera.lookAt(0, 0.2, 0.25);
+  camera.position.set(CAMERA.pos[0] + Math.sin(time * 0.22) * CAMERA.sway, CAMERA.pos[1], CAMERA.pos[2]);
+  camera.lookAt(CAMERA.look[0], CAMERA.look[1], CAMERA.look[2]);
 
   // beam travel animation + gentle shimmer
   for (const slot of beamPool) {
@@ -829,7 +875,7 @@ function animate(now) {
     if (p.pivot) {
       p.angle += (p.targetAngle - p.angle) * Math.min(1, dt * 16);
       p.pivot.rotation.y = p.angle;
-      const hov = (p === hovered && !levelSolved) ? 0.55 : 0;
+      const hov = (p === hovered && !game.solved) ? 0.55 : 0;
       p.flash = Math.max(0, p.flash - dt * 1.6);
       p.hover.material.opacity += (Math.max(hov, p.flash) - p.hover.material.opacity) * Math.min(1, dt * 14);
       if (p.core) p.core.rotation.y += dt * 1.5;
@@ -856,7 +902,7 @@ function animate(now) {
   for (let i = 0; i < MAX_P; i++) {
     if (pLife[i] <= 0) continue;
     pLife[i] -= dt;
-    if (pLife[i] <= 0) { pPos[i * 3 + 1] = -50; pCol[i * 3] = pCol[i * 3 + 1] = pCol[i * 3 + 2] = 0; continue; }
+    if (pLife[i] <= 0) { pPos[i * 3 + 1] = PARKED_Y; pCol[i * 3] = pCol[i * 3 + 1] = pCol[i * 3 + 2] = 0; continue; }
     pVel[i * 3 + 1] -= 6 * dt;
     if (pPos[i * 3 + 1] < -0.2) pLife[i] = 0.0001;
     pPos[i * 3] += pVel[i * 3] * dt; pPos[i * 3 + 1] += pVel[i * 3 + 1] * dt; pPos[i * 3 + 2] += pVel[i * 3 + 2] * dt;
@@ -864,8 +910,8 @@ function animate(now) {
   }
   pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
 
-  // Auto-solver: BFS from the current state each step, so it can never stall.
-  if (demoMode && !levelSolved && !overlayOpen()) {
+  // Auto-Solver: one optimal move every 0.6 s from the current state, so it can never stall.
+  if (game.demo && !game.solved && !overlayOpen()) {
     demoTimer += dt;
     if (demoTimer >= 0.6) { demoTimer = 0; hint(); }
   }
@@ -874,25 +920,20 @@ function animate(now) {
 }
 
 window.addEventListener('resize', () => {
-  fitCamera(42, 1.2);
   renderer.setSize(window.innerWidth, window.innerHeight);
   composer.setSize(window.innerWidth, window.innerHeight);
   bloom.resolution.set(window.innerWidth / 2, window.innerHeight / 2);
+  applyFit();
 });
+// The HUD bars change height when text wraps; refit whenever they do.
+if (window.ResizeObserver) {
+  const ro = new ResizeObserver(() => applyFit());
+  ['lvl-panel', 'actions', 'tip'].forEach(id => ro.observe($(id)));
+}
 
 requestAnimationFrame(animate);
 
-// Test/inspection hook (read-only snapshot)
-window.__prism = {
-  state: () => ({ level: curLevel, moves, par: LEVELS[curLevel].par, solved: levelSolved, lit: lastTrace?.litCount, total: lastTrace?.total, demo: demoMode, beams: beamPool.filter(b => b.active).length, pool: beamPool.length }),
-  levels: () => LEVELS.map(l => ({ name: l.name, par: l.par, sol: l.sol })),
-  // screen position (CSS px) of a grid cell centre, for automated tap tests
-  project: (gx, gy, y = BEAM_Y) => { const [wx, wz] = toWorld(gx, gy); const v = new THREE.Vector3(wx, y, wz).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight }; },
-  interactive: () => pieces.map((p, i) => ROT_STATES[p.t] ? { i, t: p.t, x: p.x, y: p.y, rot: p.rot } : null).filter(Boolean),
-};
-
-const params = new URLSearchParams(location.search);
-if (params.get('demo') === '1') startDemo();
+if (new URLSearchParams(location.search).get('demo') === '1') startDemo();
 </script>
 </body>
 </html>
