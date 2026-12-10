@@ -226,6 +226,7 @@ h2{font-size:28px;font-weight:900;letter-spacing:3px;color:#fff6dc;margin:8px 0 
 
 <script type="module">
 import * as THREE from './vendor/three.module.min.js';
+import { GLTFLoader } from './vendor/GLTFLoader.js';
 import { EffectComposer } from './vendor/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from './vendor/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from './vendor/addons/postprocessing/UnrealBloomPass.js';
@@ -287,6 +288,21 @@ class GlassAudio {
   finale() { [261.63, 329.63, 392, 523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((f, i) => this.chime(f, 2.2, 0.13, i * 0.11)); }
 }
 const audio = new GlassAudio();
+const VO = {
+  urls: { start: './audio/vo_start.mp3', aligned: './audio/vo_aligned.mp3', white: './audio/vo_white.mp3', forged: './audio/el_forged.mp3', finale: './audio/vo_finale.mp3' },
+  cache: {}, lastAt: {},
+  play(key, cd = 2.0) {
+    if (audio.muted || typeof Audio === 'undefined') return;
+    const now = performance.now();
+    if (now - (this.lastAt[key] || 0) < cd * 1000) return;
+    this.lastAt[key] = now;
+    try {
+      let a = this.cache[key];
+      if (!a) { a = new Audio(this.urls[key]); a.volume = 0.72; this.cache[key] = a; }
+      a.currentTime = 0; a.play().catch(() => {});
+    } catch {}
+  }
+};
 
 // ---------------------------------------------------------------------------
 // Renderer, camera, bloom
@@ -517,6 +533,29 @@ function burst(wx, wy, wz, mask, n = 46, speed = 4.2) {
 // Game state. Rules live in game.js (Foundry); this file only draws them.
 // ---------------------------------------------------------------------------
 const levelGroup = new THREE.Group(); scene.add(levelGroup);
+const GLB_CACHE = {};
+function attachGLB(parent, name, fallbackMeshes) {
+  if (GLB_CACHE[name]) {
+    fallbackMeshes.forEach(fm => { fm.visible = false; });
+    parent.add(GLB_CACHE[name].clone());
+    return;
+  }
+  if (typeof window === 'undefined' || typeof fetch !== 'function') return;
+  const url = name === 'emitter' ? './models/emitter.glb' : './models/receptor.glb';
+  try {
+    new GLTFLoader().load(url, gltf => {
+      const m = gltf.scene;
+      const box = new THREE.Box3().setFromObject(m);
+      const sz = box.getSize(new THREE.Vector3());
+      const sc = 1.05 / (Math.max(sz.x, sz.y, sz.z) || 1);
+      m.scale.setScalar(sc);
+      const ctr = box.getCenter(new THREE.Vector3()).multiplyScalar(sc);
+      m.position.set(-ctr.x, -box.min.y * sc, -ctr.z);
+      GLB_CACHE[name] = m;
+      if (parent.parent) { fallbackMeshes.forEach(fm => { fm.visible = false; }); parent.add(m.clone()); }
+    }, undefined, () => {});
+  } catch {}
+}
 let pieces = [], clickables = [];
 let celebrated = false, demoTimer = 0, time = 0, nowMs = 0;
 let prevSegs = new Map(), advanceTimer = null, toastTimer = null;
@@ -557,6 +596,8 @@ function buildLevel() {
       const [dx, dz] = DIRS[p.dir];
       barrel.rotation.set(0, dirAngle(p.dir), Math.PI / 2, 'YXZ');
       barrel.position.set(dx * 0.4, BEAM_Y, dz * 0.4); g.add(barrel);
+      const emWrap = new THREE.Group(); emWrap.rotation.y = dirAngle(p.dir); g.add(emWrap);
+      attachGLB(emWrap, 'emitter', [base, barrel]);
       const tag = new THREE.Sprite(tagSprite(p.c)); tag.scale.setScalar(0.62); tag.position.set(0, 1.35, 0); g.add(tag);
     } else if (p.t === 'R') {
       const ped = new THREE.Mesh(G.recPed, MAT.brass); ped.position.y = 0.16; g.add(ped);
@@ -565,6 +606,7 @@ function buildLevel() {
       const crystal = new THREE.Mesh(G.crystal, crystalMat); crystal.position.y = 0.78; g.add(crystal);
       const ring = new THREE.Mesh(G.ring, basicMat(p.c, 0.9)); ring.rotation.x = Math.PI / 2; ring.position.y = 0.36; g.add(ring);
       const inner = new THREE.Mesh(G.ringIn, MAT.dimRing); inner.rotation.x = Math.PI / 2; inner.position.y = 0.37; g.add(inner);
+      attachGLB(g, 'receptor', [ped]);
       const label = new THREE.Sprite(receptorSprite(p.c, 0)); label.scale.setScalar(0.78); label.position.set(0, 1.65, 0); g.add(label);
       Object.assign(p, { crystal, crystalMat, ring, inner, label, lit: false, got: 0, glow: 0 });
     } else if (ROT_STATES[p.t]) {
@@ -684,6 +726,7 @@ function onSolved(delayMs) {
   const sv = game.lastSolve;
   toastTimer = setTimeout(() => {
     audio.win();
+    if (!game.demo) VO.play(sv.next === 'ending' ? 'forged' : 'aligned', 2.0);
     $('toast-t1').textContent = `CHAMBER ${pad2(sv.level + 1)} ALIGNED`;
     $('toast-stars').textContent = starStr(sv.stars);
     $('toast-t2').textContent = `${sv.moves} moves · par ${sv.par}${sv.hinted ? ' · hint used: max ★★' : ''}`;
@@ -710,7 +753,7 @@ function showEnding() {
   $('vic-starcount').textContent = `${e.stars} / ${e.maxStars}`;
   $('vic-note').textContent = e.note;
   $('vic-action').textContent = e.button;
-  if (e.kind === 'partial') audio.win(); else audio.finale();
+  if (e.kind === 'partial') audio.win(); else { audio.finale(); if (!game.demo) VO.play('finale', 4.0); }
   if (e.kind !== 'partial') for (let k = 0; k < 6; k++) setTimeout(() => burst((Math.random() - 0.5) * 8, 1, (Math.random() - 0.5) * 8, [1, 2, 4, 3, 5, 6][k], 70, 6), k * 160);
   openOverlay('victory');
 }
@@ -802,7 +845,7 @@ function buildLevelGrid() {
 // Leaving the demo discards everything the Auto-Solver did and restores the
 // player's own chamber, records and star count.
 function stopDemo() { if (game.stopDemo()) buildLevel(); }
-function startPlay() { audio.init(); stopDemo(); closeOverlays(); }
+function startPlay() { audio.init(); VO.play('start', 5.0); stopDemo(); closeOverlays(); }
 function startDemo() { audio.init(); game.startDemo(); closeOverlays(); buildLevel(); }
 const blurBtn = () => document.activeElement?.blur();
 
